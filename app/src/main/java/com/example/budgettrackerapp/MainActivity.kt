@@ -1,14 +1,18 @@
 package com.example.budgettrackerapp
 
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import com.example.budgettrackerapp.data.BudgetRepository
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+import kotlinx.coroutines.launch
 
 /**
  * The app's only activity. It hosts one fragment per bottom-nav tab
@@ -32,6 +36,8 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
+        setUpDatabase()
+
         val nav = findViewById<BottomNavigationView>(R.id.bottom_nav)
         val fab = findViewById<ExtendedFloatingActionButton>(R.id.fab_add)
 
@@ -54,6 +60,21 @@ class MainActivity : AppCompatActivity() {
         // The Add button opens the add-transaction bottom sheet.
         fab.setOnClickListener {
             AddTransactionSheet().show(supportFragmentManager, "add_transaction")
+        }
+    }
+
+    /**
+     * Makes sure the current user has the default categories (only inserts them the first time).
+     * Database work must run off the main thread, so it runs in a coroutine (lifecycleScope.launch);
+     * Room automatically moves the actual query to a background thread.
+     */
+    private fun setUpDatabase() {
+        val repository = BudgetRepository(this)
+        lifecycleScope.launch {
+            repository.ensureDefaultCategories()
+            // Handy check while developing: filter Logcat by "BudgetDB" to see the categories.
+            val names = repository.getCategories().joinToString { "${it.emoji} ${it.name}" }
+            Log.d("BudgetDB", "Categories: $names")
         }
     }
 

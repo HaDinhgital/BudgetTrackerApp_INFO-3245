@@ -1,0 +1,49 @@
+package com.example.budgettrackerapp.data
+
+import android.content.Context
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * The one place screens (ViewModels) go to read or save data.
+ * It hides which DAO is used and always passes the current userId.
+ */
+class BudgetRepository(context: Context) {
+
+    private val db = AppDatabase.get(context)
+    private val categoryDao = db.categoryDao()
+    private val transactionDao = db.transactionDao()
+
+    private val userId get() = UserSession.userId
+
+    // ---------- Categories ----------
+
+    fun observeCategories(): Flow<List<Category>> = categoryDao.observeCategories(userId)
+
+    suspend fun getCategories(): List<Category> = categoryDao.getCategories(userId)
+
+    /**
+     * Gives the current user the 5 default categories the first time they open the app.
+     * Safe to call on every launch: it does nothing if the user already has categories.
+     */
+    suspend fun ensureDefaultCategories() {
+        val uid = userId
+        if (categoryDao.countForUser(uid) > 0) return
+        categoryDao.insertAll(
+            listOf(
+                Category(userId = uid, name = "Rent", emoji = "🏠"),
+                Category(userId = uid, name = "Food", emoji = "🍔"),
+                Category(userId = uid, name = "Transport", emoji = "🚌"),
+                Category(userId = uid, name = "Fun", emoji = "🎬"),
+                Category(userId = uid, name = "Other", emoji = "📦", isOther = true),
+            )
+        )
+    }
+
+    // ---------- Transactions ----------
+
+    fun observeTransactionsBetween(start: Long, end: Long): Flow<List<TransactionEntity>> =
+        transactionDao.observeBetween(userId, start, end)
+
+    suspend fun addTransaction(transaction: TransactionEntity): Long =
+        transactionDao.insert(transaction.copy(userId = userId))
+}

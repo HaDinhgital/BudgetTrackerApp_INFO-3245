@@ -1,5 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
+    // KSP generates the Room database code from our @Entity/@Dao classes
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -42,6 +44,10 @@ dependencies {
     implementation("androidx.coordinatorlayout:coordinatorlayout:1.2.0")
     // Pie chart on the Home screen
     implementation(libs.mpandroidchart)
+    // Room: local SQLite database
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)

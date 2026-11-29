@@ -7,6 +7,7 @@ short comments explaining what each part does. Explain changes briefly after eac
 - All work happens on the `testing_full_app` branch (never create a new branch for it).
 - Build ONE phase at a time, then stop so the team can run and test it.
 - After each phase builds successfully, commit it, e.g. "Phase 1: update Home and navigation".
+- Never add a Co-Authored-By line or any Claude/AI attribution to commit messages or PRs.
 - Before writing code, read the existing files; reuse what matches, change what differs.
 - Build from the command line: set `JAVA_HOME` to Android Studio's JBR
   (`C:/Program Files/Android/Android Studio/jbr`) and run `./gradlew assembleDebug`.
@@ -110,3 +111,7 @@ a Log out button.
 ## Progress
 - Phase 1: done (Home uses hardcoded `SampleData` in Models.kt; pie chart via MPAndroidChart
   from JitPack).
+- Phase 2: done. Room code lives in the `data/` package (Category, TransactionEntity, DAOs,
+  AppDatabase, BudgetRepository, UserSession). `MainActivity` calls
+  `ensureDefaultCategories()` on launch. DB version 1 with destructive fallback (bump the version
+  when an entity changes). Category's `limit` is stored in column `limit_amount`.

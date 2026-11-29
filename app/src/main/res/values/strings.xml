@@ -21,4 +21,25 @@
 
     <!-- Placeholder tabs -->
     <string name="coming_soon">Coming soon</string>
+
+    <!-- Add transaction sheet -->
+    <string name="what_to_add">What do you want to add?</string>
+    <string name="choose_expense">− Expense</string>
+    <string name="choose_income">+ Income</string>
+    <string name="new_expense">New expense</string>
+    <string name="new_income">New income</string>
+    <string name="back">Back</string>
+    <string name="amount_hint">$0.00</string>
+    <string name="category">Category</string>
+    <string name="name_hint">Name (optional)</string>
+    <string name="note_hint">Add a note (e.g. milk, eggs, bread)</string>
+    <string name="change_date">Change date</string>
+    <string name="pick_date">Pick a date</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="save">Save</string>
+    <string name="error_amount">Enter an amount greater than $0</string>
+    <string name="error_pick_category">Pick a category</string>
+    <string name="expense_saved">Expense saved</string>
+    <string name="income_saved">Income saved</string>
 </resources>

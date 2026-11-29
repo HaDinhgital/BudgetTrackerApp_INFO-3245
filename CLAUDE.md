@@ -115,3 +115,7 @@ a Log out button.
   AppDatabase, BudgetRepository, UserSession). `MainActivity` calls
   `ensureDefaultCategories()` on launch. DB version 1 with destructive fallback (bump the version
   when an entity changes). Category's `limit` is stored in column `limit_amount`.
+- Phase 3: done. `AddTransactionSheet` (2 steps: choose type, then form) +
+  `AddTransactionViewModel` save real rows via `BudgetRepository.addTransaction()`. Category chips
+  are built from the DB (`item_category_chip.xml`). Dates are stored as the picked day at the
+  current local time of day. Home still shows SampleData until Phase 4.

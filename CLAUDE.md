@@ -1,0 +1,112 @@
+# Budget Tracker App — Project Plan
+
+School team project. The team is new to Android development: keep code simple and add
+short comments explaining what each part does. Explain changes briefly after each step.
+
+## Working rules
+- All work happens on the `testing_full_app` branch (never create a new branch for it).
+- Build ONE phase at a time, then stop so the team can run and test it.
+- After each phase builds successfully, commit it, e.g. "Phase 1: update Home and navigation".
+- Before writing code, read the existing files; reuse what matches, change what differs.
+- Build from the command line: set `JAVA_HOME` to Android Studio's JBR
+  (`C:/Program Files/Android/Android Studio/jbr`) and run `./gradlew assembleDebug`.
+
+## Tools
+- Android Studio, Kotlin, XML layouts with Material 3 components (NOT Jetpack Compose)
+- Single activity (MainActivity) with a BottomNavigationView and one fragment per tab
+- ViewModel for each screen to hold its state
+- Room for the local database
+- SharedPreferences for the overall monthly budget and app settings
+- MPAndroidChart for a pie chart of spending by category
+- Firebase Authentication for user accounts (added in a later phase)
+- Firestore for cloud backup (stretch goal)
+- Testing on a Pixel 9 emulator and a physical Samsung Galaxy phone
+
+## Navigation
+Bottom navigation with 4 tabs: Home, Budgets, Transactions, Settings.
+Light and dark themes: use a Material 3 DayNight theme with colors in values/colors.xml and
+values-night/colors.xml.
+
+## Budget model
+- The user sets an overall monthly budget. This is required.
+- Category limits are optional. Default categories: Rent, Food, Transport, Fun, Other.
+- "Other" is a normal category with an optional limit. Nothing is automatically allocated to it.
+  It cannot be deleted.
+- Category limits that are set cannot add up to more than the overall budget. Block it with a
+  message like "Only $X left to assign."
+- Every expense must have a category. Income has no category.
+
+## Home screen (top to bottom)
+- Current month and year
+- Overall budget card: amount spent vs. overall budget, remaining amount, a progress bar, and
+  days left in the month
+- Income total and expense total for the month, side by side
+- Pie chart (MPAndroidChart) of this month's spending by category
+- Category list:
+  - A category WITH a limit shows amount spent, its limit, and a progress bar. The bar color
+    changes with status: OK, near limit (85% or more), over limit. Also show the status as text,
+    not color alone.
+  - A category WITHOUT a limit shows only the amount spent (e.g. "Food · $340"), no progress bar.
+- Recent transactions (both income and expenses): name, category, date and amount. Income shown
+  as + in green, expenses as -. Show a small note icon on transactions that have a note. Do not
+  show the note text here.
+- An "Add" floating action button
+
+## Add flow (opened from the Add button on Home and on Transactions)
+- Step 1: the user chooses Expense or Income.
+- Expense form: amount (focused first with the keyboard open), category (required, shown as chips
+  loaded from the database), name, date (defaults to today, opens a date picker), optional note.
+- Income form: amount (focused first), name, date (defaults to today), optional note. No category.
+- If the name is left blank, use the category name for expenses or "Income" for income.
+- The note is a multi-line text box with a hint like "Add a note (e.g. milk, eggs, bread)".
+- Save inserts the transaction into the database and the Home screen updates automatically.
+
+## Budgets screen
+Set the overall monthly budget and optionally set each category's limit. Show how much of the
+overall budget is assigned to category limits vs. unassigned.
+
+## Transactions screen
+Full list grouped by date, a month switcher at the top with that month's income and expense
+totals, filters by category and type (Expense/Income), and a search bar that searches names and
+notes. Tapping a transaction opens it to view the full note, edit, or delete it.
+
+## Settings screen
+Theme (System/Light/Dark), currency, reset all data with a confirmation dialog, and an About
+section with the app version and team names. After login is added: show the logged-in email and
+a Log out button.
+
+## Data (Room)
+- Category entity: id, userId (String), name, emoji, limit (nullable Double), isOther (Boolean).
+- TransactionEntity (named this to avoid clashing with Room's @Transaction annotation): id,
+  userId (String), name, amount, type ("EXPENSE" or "INCOME"), categoryId (nullable Int, null for
+  income), date (Long timestamp), note (nullable String).
+- Until login is built, use the placeholder userId "local". All queries filter by the current
+  userId.
+- Insert the 5 default categories for a user the first time that user opens the app.
+- Store the overall monthly budget in SharedPreferences, keyed by userId.
+- Format amounts as Canadian dollars, right-aligned, with tabular numbers.
+
+## Build phases (one at a time; stop after each so the team can test)
+1. Update the existing mockup to match the plan: rename the Goals tab to Settings, add
+   placeholder Budgets, Transactions and Settings screens, add the pie chart to Home, and change
+   the category list so only categories with a limit show a progress bar. Keep using hardcoded
+   sample data.
+2. Room database setup (including userId) with the default categories inserted on first launch.
+3. The Add flow (Expense/Income choice and both forms) saving real transactions to the database.
+4. Connect the Home screen to the database and ViewModel instead of sample data.
+5. Budgets screen.
+6. Transactions screen, including search, filters, and edit/delete.
+7. Settings screen.
+8. Firebase Authentication: sign up, log in, log out, and password reset with email and
+   password. After login, use the Firebase uid as the userId for all Room data. Show the login
+   screen when no user is logged in. Walk the team through connecting the Firebase project and
+   adding google-services.json (they haven't done this before).
+9. Stretch goal: "Back up to cloud" and "Restore from cloud" buttons in Settings that copy the
+   current user's Room data to and from Firestore. Use Firestore security rules so each user can
+   only read and write their own data.
+10. Stretch goal: let the user add, rename and remove categories (when a category is removed,
+    move its transactions to "Other").
+
+## Progress
+- Phase 1: done (Home uses hardcoded `SampleData` in Models.kt; pie chart via MPAndroidChart
+  from JitPack).

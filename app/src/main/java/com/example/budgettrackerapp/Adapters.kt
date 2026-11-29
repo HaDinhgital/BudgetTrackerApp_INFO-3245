@@ -3,19 +3,21 @@ package com.example.budgettrackerapp
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.progressindicator.LinearProgressIndicator
-import java.text.NumberFormat
-import java.util.Locale
-import kotlin.math.abs
 
-private val money: NumberFormat = NumberFormat.getCurrencyInstance(Locale.CANADA)
-
+/**
+ * Shows each category's spending on the Home screen.
+ * - With a limit: "spent / limit", a colored progress bar, and a status line (OK / Near / Over).
+ * - Without a limit: just the amount spent, no bar.
+ */
 class CategoryAdapter(private val items: List<CategorySpend>) :
     RecyclerView.Adapter<CategoryAdapter.VH>() {
 
+    // Holds references to the views in one row (item_category.xml) so we don't look them up every time.
     class VH(v: View) : RecyclerView.ViewHolder(v) {
         val name: TextView = v.findViewById(R.id.tv_category_name)
         val amount: TextView = v.findViewById(R.id.tv_category_amount)
@@ -31,14 +33,28 @@ class CategoryAdapter(private val items: List<CategorySpend>) :
     override fun onBindViewHolder(h: VH, i: Int) {
         val c = items[i]
         val ctx = h.itemView.context
-        h.name.text = c.name
-        h.amount.text = "${money.format(c.spent)} / ${money.format(c.limit)}"
+        h.name.text = "${c.emoji} ${c.name}"
+
+        val limit = c.limit
+        if (limit == null) {
+            // No limit: show only the amount spent and hide the bar + status line.
+            h.amount.text = formatMoney(c.spent)
+            h.progress.visibility = View.GONE
+            h.status.visibility = View.GONE
+            return
+        }
+
+        // Has a limit: show "spent / limit" and the progress bar.
+        h.amount.text = "${formatMoney(c.spent)} / ${formatMoney(limit)}"
+        h.progress.visibility = View.VISIBLE
+        h.status.visibility = View.VISIBLE
         h.progress.setProgressCompat(c.percent.coerceAtMost(100), false)
 
-        val (colorRes, label) = when {
-            c.percent > 100 -> R.color.over to "⚠ Over by ${money.format(c.spent - c.limit)}"
-            c.percent >= 85 -> R.color.warn to "● Near limit · ${money.format(c.limit - c.spent)} left"
-            else -> R.color.ok to "✔ ${money.format(c.limit - c.spent)} left"
+        // Pick a color AND a text label, so the status isn't shown by color alone.
+        val (colorRes, label) = when (budgetStatus(c.spent, limit)) {
+            BudgetStatus.OVER -> R.color.over to "⚠ Over limit by ${formatMoney(c.spent - limit)}"
+            BudgetStatus.NEAR -> R.color.warn to "● Near limit · ${formatMoney(limit - c.spent)} left"
+            BudgetStatus.OK -> R.color.ok to "✔ OK · ${formatMoney(limit - c.spent)} left"
         }
         val color = ContextCompat.getColor(ctx, colorRes)
         h.progress.setIndicatorColor(color)
@@ -47,12 +63,17 @@ class CategoryAdapter(private val items: List<CategorySpend>) :
     }
 }
 
+/**
+ * Shows recent transactions: emoji, name, "category · date", and the amount.
+ * Income is "+" in green, expenses are "−". A small note icon appears if the transaction has a note.
+ */
 class TransactionAdapter(private val items: List<Transaction>) :
     RecyclerView.Adapter<TransactionAdapter.VH>() {
 
     class VH(v: View) : RecyclerView.ViewHolder(v) {
         val emoji: TextView = v.findViewById(R.id.tv_emoji)
         val title: TextView = v.findViewById(R.id.tv_title)
+        val noteIcon: ImageView = v.findViewById(R.id.iv_note)
         val subtitle: TextView = v.findViewById(R.id.tv_subtitle)
         val amount: TextView = v.findViewById(R.id.tv_amount)
     }
@@ -65,14 +86,19 @@ class TransactionAdapter(private val items: List<Transaction>) :
     override fun onBindViewHolder(h: VH, i: Int) {
         val t = items[i]
         h.emoji.text = t.emoji
-        h.title.text = t.title
-        h.subtitle.text = t.subtitle
-        val sign = if (t.amount >= 0) "+" else "−"
-        h.amount.text = "$sign${money.format(abs(t.amount))}"
+        h.title.text = t.name
+        // Income has no category, so label it "Income" instead.
+        h.subtitle.text = "${t.category ?: "Income"} · ${t.dateText}"
+
+        // Only show the note icon (never the note text) on Home.
+        h.noteIcon.visibility = if (t.note.isNullOrBlank()) View.GONE else View.VISIBLE
+
+        val sign = if (t.isIncome) "+" else "−"
+        h.amount.text = "$sign${formatMoney(t.amount)}"
         h.amount.setTextColor(
             ContextCompat.getColor(
                 h.itemView.context,
-                if (t.amount >= 0) R.color.ok else R.color.text_primary
+                if (t.isIncome) R.color.ok else R.color.text_primary
             )
         )
     }

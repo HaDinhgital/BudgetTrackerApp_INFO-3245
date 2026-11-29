@@ -1,22 +1,44 @@
 package com.example.budgettrackerapp
 
 import android.os.Bundle
+import android.view.View
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
 
+/**
+ * The app's only activity. It hosts one fragment per bottom-nav tab
+ * (Home, Budgets, Transactions, Settings) and the "Add" button.
+ */
 class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Draw behind the status bar the same way on every Android version
+        // (Android 15+, like the Pixel 9, always does this).
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+
+        // Push the screen content down below the status bar so it isn't hidden behind it.
+        // (The bottom nav already adds its own space for the system navigation bar.)
+        val container = findViewById<View>(R.id.fragment_container)
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main_root)) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            container.setPadding(0, bars.top, 0, 0)
+            insets
+        }
 
         val nav = findViewById<BottomNavigationView>(R.id.bottom_nav)
         val fab = findViewById<ExtendedFloatingActionButton>(R.id.fab_add)
 
+        // First launch: start on Home. (After rotation, Android restores the current tab itself.)
         if (savedInstanceState == null) show(HomeFragment())
 
+        // Swap the fragment when a tab is tapped.
         nav.setOnItemSelectedListener { item ->
             when (item.itemId) {
                 R.id.nav_home -> show(HomeFragment())
@@ -24,14 +46,23 @@ class MainActivity : AppCompatActivity() {
                 R.id.nav_transactions -> show(TransactionsFragment())
                 R.id.nav_settings -> show(SettingsFragment())
             }
+            updateFab(fab, item.itemId)
             true
         }
+        updateFab(fab, nav.selectedItemId)
 
+        // The Add button opens the add-transaction bottom sheet.
         fab.setOnClickListener {
             AddTransactionSheet().show(supportFragmentManager, "add_transaction")
         }
     }
 
+    /** The Add button only appears on the Home and Transactions tabs. */
+    private fun updateFab(fab: ExtendedFloatingActionButton, tabId: Int) {
+        if (tabId == R.id.nav_home || tabId == R.id.nav_transactions) fab.show() else fab.hide()
+    }
+
+    /** Replaces whatever screen is showing with [fragment]. */
     private fun show(fragment: Fragment) {
         supportFragmentManager.beginTransaction()
             .replace(R.id.fragment_container, fragment)

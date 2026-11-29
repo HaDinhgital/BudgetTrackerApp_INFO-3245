@@ -19,6 +19,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // JitPack hosts MPAndroidChart (the pie chart library)
+        maven { url = uri("https://jitpack.io") }
     }
 }
 

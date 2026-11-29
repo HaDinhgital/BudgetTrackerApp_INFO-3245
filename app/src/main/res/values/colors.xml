@@ -10,4 +10,11 @@
     <color name="warn">#B26A00</color>
     <color name="over">#C62828</color>
     <color name="track">#E6E9F2</color>
+
+    <!-- Pie chart slice colors, one per default category (Rent, Food, Transport, Fun, Other) -->
+    <color name="chart_1">#2E6BE6</color>
+    <color name="chart_2">#E8833A</color>
+    <color name="chart_3">#1F9E89</color>
+    <color name="chart_4">#C2459B</color>
+    <color name="chart_5">#7A7F91</color>
 </resources>

@@ -10,4 +10,11 @@
     <color name="warn">#FFB74D</color>
     <color name="over">#FF8A80</color>
     <color name="track">#2B2F3D</color>
+
+    <!-- Pie chart slice colors (brighter for dark backgrounds) -->
+    <color name="chart_1">#7CA4FF</color>
+    <color name="chart_2">#FFA766</color>
+    <color name="chart_3">#4FD1B8</color>
+    <color name="chart_4">#F07CC8</color>
+    <color name="chart_5">#A4A9BA</color>
 </resources>

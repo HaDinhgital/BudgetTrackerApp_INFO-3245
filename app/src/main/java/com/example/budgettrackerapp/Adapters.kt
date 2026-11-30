@@ -8,11 +8,11 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.example.budgettrackerapp.data.Category
-import com.google.android.material.progressindicator.LinearProgressIndicator
 
 /**
  * Shows each category's spending on the Home screen.
- * - With a limit: "spent / limit", a colored progress bar, and a status line (OK / Near / Over).
+ * - With a limit: "spent / limit", a colored [LimitBar], and a status line
+ *   (OK / Near limit / Very close / Limit reached / Over limit - see [limitStatus]).
  * - Without a limit: just the amount spent, no bar.
  */
 class CategoryAdapter : RecyclerView.Adapter<CategoryAdapter.VH>() {
@@ -30,7 +30,7 @@ class CategoryAdapter : RecyclerView.Adapter<CategoryAdapter.VH>() {
     class VH(v: View) : RecyclerView.ViewHolder(v) {
         val name: TextView = v.findViewById(R.id.tv_category_name)
         val amount: TextView = v.findViewById(R.id.tv_category_amount)
-        val progress: LinearProgressIndicator = v.findViewById(R.id.progress_category)
+        val progress: LimitBar = v.findViewById(R.id.progress_category)
         val status: TextView = v.findViewById(R.id.tv_category_status)
     }
 
@@ -57,17 +57,21 @@ class CategoryAdapter : RecyclerView.Adapter<CategoryAdapter.VH>() {
         h.amount.text = "${formatMoney(c.spent)} / ${formatMoney(limit)}"
         h.progress.visibility = View.VISIBLE
         h.status.visibility = View.VISIBLE
-        h.progress.setProgressCompat(c.percent.coerceAtMost(100), false)
 
-        // Pick a color AND a text label, so the status isn't shown by color alone.
-        val (colorRes, label) = when (budgetStatus(c.spent, limit)) {
-            BudgetStatus.OVER -> R.color.over to "⚠ Over limit by ${formatMoney(c.spent - limit)}"
-            BudgetStatus.NEAR -> R.color.warn to "● Near limit · ${formatMoney(limit - c.spent)} left"
-            BudgetStatus.OK -> R.color.ok to "✔ OK · ${formatMoney(limit - c.spent)} left"
+        // Pick a bar color, a text color AND a text label, so the status isn't shown by color alone.
+        val left = formatMoney(limit - c.spent)
+        val (barColorRes, textColorRes, label) = when (limitStatus(c.spent, limit)) {
+            LimitStatus.OK -> Triple(R.color.ok, R.color.ok, "✔ OK · $left left")
+            LimitStatus.NEAR -> Triple(R.color.near_bar, R.color.near_text, "● Near limit · $left left")
+            LimitStatus.VERY_CLOSE -> Triple(R.color.over, R.color.over, "● Very close to limit · $left left")
+            LimitStatus.REACHED -> Triple(R.color.over, R.color.over, "❗ Limit reached · nothing left")
+            LimitStatus.OVER -> Triple(
+                R.color.over, R.color.over,
+                "⚠ Over limit by ${formatMoney(c.spent - limit)} · you've spent more than this category's limit"
+            )
         }
-        val color = ContextCompat.getColor(ctx, colorRes)
-        h.progress.setIndicatorColor(color)
-        h.status.setTextColor(color)
+        h.progress.setProgress((c.spent / limit).toFloat(), ContextCompat.getColor(ctx, barColorRes))
+        h.status.setTextColor(ContextCompat.getColor(ctx, textColorRes))
         h.status.text = label
     }
 }

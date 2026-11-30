@@ -22,11 +22,7 @@ data class CategorySpend(
     val emoji: String,
     val spent: Double,
     val limit: Double?,          // null = no limit set, so no progress bar is shown
-) {
-    /** Percent of the limit used (0 if there's no limit). */
-    val percent: Int
-        get() = if (limit == null || limit == 0.0) 0 else ((spent / limit) * 100).toInt()
-}
+)
 
 /** OK / near limit / over limit. Used for both category bars and the overall budget bar. */
 enum class BudgetStatus { OK, NEAR, OVER }
@@ -37,3 +33,28 @@ fun budgetStatus(spent: Double, limit: Double): BudgetStatus = when {
     spent >= limit * 0.85 -> BudgetStatus.NEAR
     else -> BudgetStatus.OK
 }
+
+/** The five states of a CATEGORY limit bar on Home (more detailed than [BudgetStatus]). */
+enum class LimitStatus { OK, NEAR, VERY_CLOSE, REACHED, OVER }
+
+/**
+ * Category limit status, compared in cents so $40.00 of $40.00 is exactly "reached":
+ *  - under 85%            -> OK (green)
+ *  - 85% to 90%           -> NEAR (yellow)
+ *  - over 90%, under 100% -> VERY_CLOSE (red)
+ *  - exactly 100%         -> REACHED (red, with "!")
+ *  - over 100%            -> OVER (red + striped overspend)
+ */
+fun limitStatus(spent: Double, limit: Double): LimitStatus {
+    val spentCents = toCents(spent)
+    val limitCents = toCents(limit)
+    val ratio = if (limitCents == 0L) Double.MAX_VALUE else spentCents.toDouble() / limitCents
+    return when {
+        spentCents > limitCents -> LimitStatus.OVER
+        spentCents == limitCents -> LimitStatus.REACHED
+        ratio > 0.90 -> LimitStatus.VERY_CLOSE
+        ratio >= 0.85 -> LimitStatus.NEAR
+        else -> LimitStatus.OK
+    }
+}
+

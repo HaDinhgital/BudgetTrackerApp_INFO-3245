@@ -17,4 +17,10 @@
     <color name="chart_3">#1F9E89</color>
     <color name="chart_4">#C2459B</color>
     <color name="chart_5">#7A7F91</color>
+
+    <!-- Category limit bar: yellow "near limit" (bar + darker text so it's readable) and the
+         light red stripes drawn on the part of the bar that is over the limit -->
+    <color name="near_bar">#F2C200</color>
+    <color name="near_text">#8A6A00</color>
+    <color name="over_stripe">#F19A9A</color>
 </resources>

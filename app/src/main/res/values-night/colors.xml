@@ -17,4 +17,9 @@
     <color name="chart_3">#4FD1B8</color>
     <color name="chart_4">#F07CC8</color>
     <color name="chart_5">#A4A9BA</color>
+
+    <!-- Category limit bar (dark theme versions) -->
+    <color name="near_bar">#FFD54F</color>
+    <color name="near_text">#FFD54F</color>
+    <color name="over_stripe">#B35C5C</color>
 </resources>

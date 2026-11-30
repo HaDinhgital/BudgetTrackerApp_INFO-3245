@@ -51,9 +51,11 @@ values-night/colors.xml.
 - Income total and expense total for the month, side by side
 - Pie chart (MPAndroidChart) of this month's spending by category
 - Category list:
-  - A category WITH a limit shows amount spent, its limit, and a progress bar. The bar color
-    changes with status: OK, near limit (85% or more), over limit. Also show the status as text,
-    not color alone.
+  - A category WITH a limit shows amount spent, its limit, and a bar (`LimitBar`). Status is
+    shown as color AND text: under 85% "OK" (green); 85-90% "Near limit" (yellow);
+    over 90% and under 100% "Very close to limit" (red); exactly 100% "Limit reached" (red, with
+    "!"); over 100% "Over limit" warning (red up to the limit, light red diagonal stripes for the
+    overspend). The overall budget bar at the top keeps the simpler OK / Near (85%) / Over.
   - A category WITHOUT a limit shows only the amount spent (e.g. "Food · $340"), no progress bar.
 - Recent transactions (both income and expenses): name, category, date and amount. Income shown
   as + in green, expenses as -. Show a small note icon on transactions that have a note. Do not
@@ -136,3 +138,5 @@ a Log out button.
   error. `parseAmount()`/`toCents()` in Money.kt are shared; compare money in cents. Back on a
   non-Home tab returns to Home; tab-dependent UI (Add button, Back) is synced in `nav.post {}`
   because the selected tab is restored after onCreate.
+- Extra (between Phase 5 and 6): 5-level category limit statuses (`limitStatus()` in Models.kt,
+  compared in cents) and the custom `LimitBar` view that draws over-limit stripes.

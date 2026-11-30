@@ -7,6 +7,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
+import com.example.budgettrackerapp.data.Category
 import com.google.android.material.progressindicator.LinearProgressIndicator
 
 /**
@@ -117,5 +118,46 @@ class TransactionAdapter : RecyclerView.Adapter<TransactionAdapter.VH>() {
                 if (t.isIncome) R.color.ok else R.color.text_primary
             )
         )
+    }
+}
+
+/**
+ * Category rows on the Budgets screen: name on the left, the limit (or "No limit") on the right.
+ * Tapping a row calls [onClick] so the screen can open the "set limit" popup.
+ */
+class BudgetCategoryAdapter(private val onClick: (Category) -> Unit) :
+    RecyclerView.Adapter<BudgetCategoryAdapter.VH>() {
+
+    private var items: List<Category> = emptyList()
+
+    @android.annotation.SuppressLint("NotifyDataSetChanged")
+    fun submit(newItems: List<Category>) {
+        items = newItems
+        notifyDataSetChanged()
+    }
+
+    class VH(v: View) : RecyclerView.ViewHolder(v) {
+        val name: TextView = v.findViewById(R.id.tv_budget_category_name)
+        val limit: TextView = v.findViewById(R.id.tv_budget_category_limit)
+    }
+
+    override fun onCreateViewHolder(p: ViewGroup, t: Int) =
+        VH(LayoutInflater.from(p.context).inflate(R.layout.item_budget_category, p, false))
+
+    override fun getItemCount() = items.size
+
+    override fun onBindViewHolder(h: VH, i: Int) {
+        val c = items[i]
+        val ctx = h.itemView.context
+        h.name.text = "${c.emoji} ${c.name}"
+        val limit = c.limit
+        if (limit == null) {
+            h.limit.setText(R.string.no_limit)
+            h.limit.setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
+        } else {
+            h.limit.text = formatMoney(limit)
+            h.limit.setTextColor(ContextCompat.getColor(ctx, R.color.text_primary))
+        }
+        h.itemView.setOnClickListener { onClick(c) }
     }
 }

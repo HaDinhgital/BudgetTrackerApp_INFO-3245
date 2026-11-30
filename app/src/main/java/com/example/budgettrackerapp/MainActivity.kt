@@ -3,6 +3,7 @@ package com.example.budgettrackerapp
 import android.os.Bundle
 import android.util.Log
 import android.view.View
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -44,7 +45,16 @@ class MainActivity : AppCompatActivity() {
         // First launch: start on Home. (After rotation, Android restores the current tab itself.)
         if (savedInstanceState == null) show(HomeFragment())
 
-        // Swap the fragment when a tab is tapped.
+        // Back button: on another tab, go back to Home first. On Home, Back closes the app as usual.
+        val backToHome = object : OnBackPressedCallback(false) {
+            override fun handleOnBackPressed() {
+                nav.selectedItemId = R.id.nav_home
+            }
+        }
+        onBackPressedDispatcher.addCallback(this, backToHome)
+        nav.setOnItemReselectedListener { }  // tapping the current tab again does nothing
+
+        // Swap the fragment when a tab is tapped, and update the Add button and Back behaviour.
         nav.setOnItemSelectedListener { item ->
             when (item.itemId) {
                 R.id.nav_home -> show(HomeFragment())
@@ -53,9 +63,16 @@ class MainActivity : AppCompatActivity() {
                 R.id.nav_settings -> show(SettingsFragment())
             }
             updateFab(fab, item.itemId)
+            backToHome.isEnabled = item.itemId != R.id.nav_home
             true
         }
-        updateFab(fab, nav.selectedItemId)
+
+        // Match the Add button and Back behaviour to the current tab. This runs in post { } because
+        // after a rotation Android restores the selected tab only AFTER onCreate finishes.
+        nav.post {
+            updateFab(fab, nav.selectedItemId)
+            backToHome.isEnabled = nav.selectedItemId != R.id.nav_home
+        }
 
         // The Add button opens the add-transaction bottom sheet.
         fab.setOnClickListener {

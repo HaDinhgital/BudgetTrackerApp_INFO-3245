@@ -22,6 +22,10 @@ class BudgetRepository(context: Context) {
 
     suspend fun getCategories(): List<Category> = categoryDao.getCategories(userId)
 
+    /** Sets (or with null, removes) a category's monthly limit. */
+    suspend fun setCategoryLimit(category: Category, limit: Double?) =
+        categoryDao.update(category.copy(limit = limit))
+
     /**
      * Gives the current user the 5 default categories the first time they open the app.
      * Safe to call on every launch: it does nothing if the user already has categories.

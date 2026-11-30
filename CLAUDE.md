@@ -7,6 +7,9 @@ short comments explaining what each part does. Explain changes briefly after eac
 - All work happens on the `testing_full_app` branch (never create a new branch for it).
 - Build ONE phase at a time, then stop so the team can run and test it.
 - After each phase builds successfully, commit it, e.g. "Phase 1: update Home and navigation".
+- At the end of each phase, give a summary with two parts: "What changed" (short bullets) and
+  "Test" (a checkbox list the team can follow on the emulator / Samsung phone).
+- Commit each phase locally but do NOT push; the user pushes `testing_full_app` themselves.
 - Never add a Co-Authored-By line or any Claude/AI attribution to commit messages or PRs.
 - End-of-project plan: squash-merge `testing_full_app` into `main` locally WITHOUT CLAUDE.md
   (`git merge --squash`, then `git rm --cached CLAUDE.md`), push main, then delete
@@ -128,3 +131,8 @@ a Log out button.
   one `HomeUiState`; `HomeFragment` just renders it. SampleData is gone. `DateUtils` holds shared
   date helpers. Home's RecyclerViews are non-focusable on purpose (otherwise a grey focus
   highlight + scroll jump appears after the Add sheet closes).
+- Phase 5: done. `BudgetsFragment` + `BudgetsViewModel` (rules live in the ViewModel; each setter
+  returns an error string or null). Edits use a popup (`dialog_amount.xml`) that stays open on
+  error. `parseAmount()`/`toCents()` in Money.kt are shared; compare money in cents. Back on a
+  non-Home tab returns to Home; tab-dependent UI (Add button, Back) is synced in `nav.post {}`
+  because the selected tab is restored after onCreate.

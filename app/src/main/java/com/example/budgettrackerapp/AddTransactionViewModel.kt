@@ -61,10 +61,9 @@ class AddTransactionViewModel(app: Application) : AndroidViewModel(app) {
      * This is a `suspend` function: the caller waits for the save to finish before closing the sheet.
      */
     suspend fun save(amountText: String, nameText: String, noteText: String): SaveResult {
-        // Accept "12,50" too (some keyboards use a comma), and round to cents.
-        val amount = amountText.trim().replace(',', '.').toDoubleOrNull()
+        // parseAmount (Money.kt) accepts "12,50" too and rounds to cents.
+        val amount = parseAmount(amountText)
         if (amount == null || amount <= 0.0) return SaveResult.INVALID_AMOUNT
-        val cents = Math.round(amount * 100) / 100.0
 
         val isExpense = type == TransactionType.EXPENSE
         val categoryId = if (isExpense) selectedCategoryId else null
@@ -80,7 +79,7 @@ class AddTransactionViewModel(app: Application) : AndroidViewModel(app) {
             TransactionEntity(
                 userId = "",  // the repository fills in the current user's id
                 name = name,
-                amount = cents,
+                amount = amount,
                 type = type ?: TransactionType.EXPENSE,
                 categoryId = categoryId,
                 date = dateMillis,

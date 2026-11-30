@@ -22,6 +22,14 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE userId = :userId ORDER BY date DESC, id DESC LIMIT :count")
     fun observeRecent(userId: String, count: Int): Flow<List<TransactionEntity>>
 
+    /** One transaction by id (null if it doesn't exist or belongs to another user). */
+    @Query("SELECT * FROM transactions WHERE userId = :userId AND id = :id")
+    suspend fun getById(userId: String, id: Int): TransactionEntity?
+
+    /** Same, but live: emits again when it's edited, and null once it's deleted. */
+    @Query("SELECT * FROM transactions WHERE userId = :userId AND id = :id")
+    fun observeById(userId: String, id: Int): Flow<TransactionEntity?>
+
     /** Returns the new row's id. */
     @Insert
     suspend fun insert(transaction: TransactionEntity): Long

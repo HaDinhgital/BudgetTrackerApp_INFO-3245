@@ -76,11 +76,40 @@ class CategoryAdapter : RecyclerView.Adapter<CategoryAdapter.VH>() {
     }
 }
 
-/**
- * Shows recent transactions: emoji, name, "category · date", and the amount.
- * Income is "+" in green, expenses are "−". A small note icon appears if the transaction has a note.
- */
-class TransactionAdapter : RecyclerView.Adapter<TransactionAdapter.VH>() {
+/** Holds the views of one transaction row (item_transaction.xml). Used by both lists below. */
+class TransactionRowVH(v: View) : RecyclerView.ViewHolder(v) {
+    val emoji: TextView = v.findViewById(R.id.tv_emoji)
+    val title: TextView = v.findViewById(R.id.tv_title)
+    val noteIcon: ImageView = v.findViewById(R.id.iv_note)
+    val subtitle: TextView = v.findViewById(R.id.tv_subtitle)
+    val amount: TextView = v.findViewById(R.id.tv_amount)
+
+    /**
+     * Fills the row. Subtitle is "category · date", or just the category if dateText is empty.
+     * Income is "+" in green, expenses are "−". The note icon shows only if there's a note.
+     */
+    fun bind(t: Transaction, onClick: ((Transaction) -> Unit)?) {
+        emoji.text = t.emoji
+        title.text = t.name
+        val category = t.category ?: "Income"  // income has no category
+        subtitle.text = if (t.dateText.isEmpty()) category else "$category · ${t.dateText}"
+        noteIcon.visibility = if (t.note.isNullOrBlank()) View.GONE else View.VISIBLE
+
+        val sign = if (t.isIncome) "+" else "−"
+        amount.text = "$sign${formatMoney(t.amount)}"
+        amount.setTextColor(
+            ContextCompat.getColor(itemView.context, if (t.isIncome) R.color.ok else R.color.text_primary)
+        )
+
+        // Tapping the row opens the transaction (if the screen gave us a click handler).
+        if (onClick != null) itemView.setOnClickListener { onClick(t) }
+        else itemView.setOnClickListener(null)
+    }
+}
+
+/** Home's "Recent transactions" list. Tapping a row calls [onClick]. */
+class TransactionAdapter(private val onClick: ((Transaction) -> Unit)? = null) :
+    RecyclerView.Adapter<TransactionRowVH>() {
 
     private var items: List<Transaction> = emptyList()
 
@@ -91,37 +120,60 @@ class TransactionAdapter : RecyclerView.Adapter<TransactionAdapter.VH>() {
         notifyDataSetChanged()
     }
 
-    class VH(v: View) : RecyclerView.ViewHolder(v) {
-        val emoji: TextView = v.findViewById(R.id.tv_emoji)
-        val title: TextView = v.findViewById(R.id.tv_title)
-        val noteIcon: ImageView = v.findViewById(R.id.iv_note)
-        val subtitle: TextView = v.findViewById(R.id.tv_subtitle)
-        val amount: TextView = v.findViewById(R.id.tv_amount)
-    }
-
     override fun onCreateViewHolder(p: ViewGroup, t: Int) =
-        VH(LayoutInflater.from(p.context).inflate(R.layout.item_transaction, p, false))
+        TransactionRowVH(LayoutInflater.from(p.context).inflate(R.layout.item_transaction, p, false))
 
     override fun getItemCount() = items.size
 
-    override fun onBindViewHolder(h: VH, i: Int) {
-        val t = items[i]
-        h.emoji.text = t.emoji
-        h.title.text = t.name
-        // Income has no category, so label it "Income" instead.
-        h.subtitle.text = "${t.category ?: "Income"} · ${t.dateText}"
+    override fun onBindViewHolder(h: TransactionRowVH, i: Int) = h.bind(items[i], onClick)
+}
 
-        // Only show the note icon (never the note text) on Home.
-        h.noteIcon.visibility = if (t.note.isNullOrBlank()) View.GONE else View.VISIBLE
+/**
+ * The Transactions screen's list. It mixes two kinds of rows ("view types"):
+ * date headers ("Today", "Sat, Nov 14") and transaction rows.
+ */
+class TransactionListAdapter(private val onClick: (Transaction) -> Unit) :
+    RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
-        val sign = if (t.isIncome) "+" else "−"
-        h.amount.text = "$sign${formatMoney(t.amount)}"
-        h.amount.setTextColor(
-            ContextCompat.getColor(
-                h.itemView.context,
-                if (t.isIncome) R.color.ok else R.color.text_primary
-            )
-        )
+    private var items: List<TransactionListItem> = emptyList()
+
+    @android.annotation.SuppressLint("NotifyDataSetChanged")
+    fun submit(newItems: List<TransactionListItem>) {
+        items = newItems
+        notifyDataSetChanged()
+    }
+
+    class HeaderVH(v: View) : RecyclerView.ViewHolder(v) {
+        val label: TextView = v.findViewById(R.id.tv_date_header)
+    }
+
+    // Tells the RecyclerView which kind of row is at each position.
+    override fun getItemViewType(position: Int) = when (items[position]) {
+        is TransactionListItem.Header -> TYPE_HEADER
+        is TransactionListItem.Row -> TYPE_ROW
+    }
+
+    override fun onCreateViewHolder(p: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        val inflater = LayoutInflater.from(p.context)
+        return if (viewType == TYPE_HEADER) {
+            HeaderVH(inflater.inflate(R.layout.item_date_header, p, false))
+        } else {
+            TransactionRowVH(inflater.inflate(R.layout.item_transaction, p, false))
+        }
+    }
+
+    override fun getItemCount() = items.size
+
+    override fun onBindViewHolder(h: RecyclerView.ViewHolder, i: Int) {
+        when (val item = items[i]) {
+            is TransactionListItem.Header -> (h as HeaderVH).label.text = item.label
+            is TransactionListItem.Row -> (h as TransactionRowVH).bind(item.transaction, onClick)
+        }
+    }
+
+    companion object {
+        private const val TYPE_HEADER = 0
+        private const val TYPE_ROW = 1
     }
 }
 

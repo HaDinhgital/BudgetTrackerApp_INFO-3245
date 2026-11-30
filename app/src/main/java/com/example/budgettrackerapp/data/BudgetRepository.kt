@@ -55,6 +55,16 @@ class BudgetRepository(context: Context) {
     suspend fun addTransaction(transaction: TransactionEntity): Long =
         transactionDao.insert(transaction.copy(userId = userId))
 
+    suspend fun getTransaction(id: Int): TransactionEntity? = transactionDao.getById(userId, id)
+
+    fun observeTransaction(id: Int): Flow<TransactionEntity?> = transactionDao.observeById(userId, id)
+
+    /** Saves changes to an existing transaction (matched by its id). */
+    suspend fun updateTransaction(transaction: TransactionEntity) =
+        transactionDao.update(transaction.copy(userId = userId))
+
+    suspend fun deleteTransaction(transaction: TransactionEntity) = transactionDao.delete(transaction)
+
     // ---------- Monthly budget (SharedPreferences) ----------
 
     /** The overall monthly budget, or null if not set yet. Updates live. */

@@ -140,3 +140,10 @@ a Log out button.
   because the selected tab is restored after onCreate.
 - Extra (between Phase 5 and 6): 5-level category limit statuses (`limitStatus()` in Models.kt,
   compared in cents) and the custom `LimitBar` view that draws over-limit stripes.
+- Phase 6: done. `TransactionsFragment` + `TransactionsViewModel` (month, search text, type and
+  category filters as StateFlows; list grouped by day as `TransactionListItem` headers/rows).
+  Search and filters apply within the shown month; month totals ignore filters; can't go past
+  the current month. Tapping a row (Transactions or Home) opens `TransactionDetailSheet` (full
+  note, Edit, Delete with confirmation). Edit reuses `AddTransactionSheet.newEdit(id)`
+  (`AddTransactionViewModel.loadForEdit`, updates instead of inserting). Shared row binding is
+  `TransactionRowVH.bind()`; entity -> display mapping is `TransactionEntity.toDisplay()`.

@@ -52,6 +52,36 @@ object DateUtils {
         }
     }
 
+    /** Header for a day in the Transactions list: "Today", "Yesterday", or e.g. "Sat, Nov 14". */
+    fun dayHeader(context: Context, millis: Long): String {
+        val date = Calendar.getInstance().apply { timeInMillis = millis }
+        val today = Calendar.getInstance()
+        val yesterday = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }
+        return when {
+            sameDay(date, today) -> context.getString(R.string.today)
+            sameDay(date, yesterday) -> context.getString(R.string.yesterday)
+            date.get(Calendar.YEAR) != today.get(Calendar.YEAR) ->
+                SimpleDateFormat("EEE, MMM d, yyyy", Locale.getDefault()).format(millis)
+            else -> SimpleDateFormat("EEE, MMM d", Locale.getDefault()).format(millis)
+        }
+    }
+
+    /** Full date for the detail screen, e.g. "Monday, November 30, 2026". */
+    fun fullDate(millis: Long): String =
+        SimpleDateFormat("EEEE, MMMM d, yyyy", Locale.getDefault()).format(millis)
+
+    /** A number that is the same for every time on the same day, e.g. 20261130. Used for grouping. */
+    fun dayKey(millis: Long): Int {
+        val c = Calendar.getInstance().apply { timeInMillis = millis }
+        return c.get(Calendar.YEAR) * 10000 + (c.get(Calendar.MONTH) + 1) * 100 + c.get(Calendar.DAY_OF_MONTH)
+    }
+
+    /** Moves a month start by [months] (e.g. -1 = previous month) and returns the new month start. */
+    fun shiftMonth(monthStart: Long, months: Int): Long {
+        val c = Calendar.getInstance().apply { timeInMillis = monthStart; add(Calendar.MONTH, months) }
+        return monthRange(c.timeInMillis).first
+    }
+
     private fun sameDay(a: Calendar, b: Calendar) =
         a.get(Calendar.YEAR) == b.get(Calendar.YEAR) &&
             a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)

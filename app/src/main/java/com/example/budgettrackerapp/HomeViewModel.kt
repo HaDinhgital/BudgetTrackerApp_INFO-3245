@@ -63,16 +63,7 @@ class HomeViewModel(private val app: Application) : AndroidViewModel(app) {
                 CategorySpend(it.name, it.emoji, spentByCategory[it.id] ?: 0.0, it.limit)
             },
             recent = recentTransactions.map { t ->
-                val category = categoryById[t.categoryId]
-                Transaction(
-                    name = t.name,
-                    emoji = category?.emoji ?: INCOME_EMOJI,
-                    category = category?.name,
-                    dateText = DateUtils.friendlyDate(app, t.date),
-                    amount = t.amount,
-                    isIncome = t.type == TransactionType.INCOME,
-                    note = t.note,
-                )
+                t.toDisplay(categoryById, DateUtils.friendlyDate(app, t.date))
             },
         )
     }
@@ -81,6 +72,5 @@ class HomeViewModel(private val app: Application) : AndroidViewModel(app) {
 
     companion object {
         private const val RECENT_COUNT = 5
-        private const val INCOME_EMOJI = "💰"
     }
 }

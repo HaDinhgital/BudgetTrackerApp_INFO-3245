@@ -63,4 +63,28 @@
     <string name="remove_limit">Remove limit</string>
     <string name="cancel">Cancel</string>
     <string name="set_budget_first">Set your monthly budget first</string>
+
+    <!-- Transactions screen -->
+    <string name="previous_month">Previous month</string>
+    <string name="next_month">Next month</string>
+    <string name="search_hint">Search names and notes</string>
+    <string name="filter_all">All</string>
+    <string name="filter_expenses">Expenses</string>
+    <string name="filter_income">Income</string>
+    <string name="all_categories">All categories</string>
+    <string name="no_transactions_month">No transactions this month.</string>
+    <string name="no_matches">No transactions match your search or filters.</string>
+
+    <!-- Transaction detail / edit / delete -->
+    <string name="note">Note</string>
+    <string name="no_note">No note</string>
+    <string name="edit">Edit</string>
+    <string name="delete">Delete</string>
+    <string name="expense">Expense</string>
+    <string name="delete_title">Delete this transaction?</string>
+    <string name="delete_message">“%1$s” (%2$s) will be removed. This can’t be undone.</string>
+    <string name="transaction_deleted">Transaction deleted</string>
+    <string name="edit_expense">Edit expense</string>
+    <string name="edit_income">Edit income</string>
+    <string name="changes_saved">Changes saved</string>
 </resources>

@@ -1,5 +1,9 @@
 package com.example.budgettrackerapp
 
+import com.example.budgettrackerapp.data.Category
+import com.example.budgettrackerapp.data.TransactionEntity
+import com.example.budgettrackerapp.data.TransactionType
+
 // ---------------------------------------------------------------------------
 // "Display" models: simple classes holding exactly what a list row shows.
 // ViewModels build these from the database entities (see HomeViewModel).
@@ -13,8 +17,36 @@ data class Transaction(
     val dateText: String,        // e.g. "Today" or "Nov 15"
     val amount: Double,          // always positive; isIncome decides + or -
     val isIncome: Boolean,
-    val note: String? = null,    // optional note; Home only shows an icon if it exists
+    val note: String? = null,    // optional note; lists only show an icon if it exists
+    val id: Int = 0,             // database id, used to open the transaction when tapped
 )
+
+/** Emoji shown for income, which has no category. */
+const val INCOME_EMOJI = "💰"
+
+/**
+ * Turns a database row into the display [Transaction] used by the lists.
+ * [categoryById] is used to look up the category's emoji and name.
+ */
+fun TransactionEntity.toDisplay(categoryById: Map<Int, Category>, dateText: String): Transaction {
+    val category = categoryById[categoryId]
+    return Transaction(
+        name = name,
+        emoji = category?.emoji ?: INCOME_EMOJI,
+        category = category?.name,
+        dateText = dateText,
+        amount = amount,
+        isIncome = type == TransactionType.INCOME,
+        note = note,
+        id = id,
+    )
+}
+
+/** One entry in the Transactions screen's list: either a date header or a transaction row. */
+sealed class TransactionListItem {
+    data class Header(val label: String) : TransactionListItem()
+    data class Row(val transaction: Transaction) : TransactionListItem()
+}
 
 /** How much was spent in a category this month, and its (optional) limit. */
 data class CategorySpend(

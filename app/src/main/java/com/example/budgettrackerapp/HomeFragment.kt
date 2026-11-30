@@ -36,7 +36,10 @@ class HomeFragment : Fragment() {
 
     // The two lists' adapters. We keep them so we can give them new data later.
     private val categoryAdapter = CategoryAdapter()
-    private val transactionAdapter = TransactionAdapter()
+    // Tapping a recent transaction opens its detail sheet (same as on the Transactions tab).
+    private val transactionAdapter = TransactionAdapter { t ->
+        TransactionDetailSheet.newInstance(t.id).show(parentFragmentManager, "transaction_detail")
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?

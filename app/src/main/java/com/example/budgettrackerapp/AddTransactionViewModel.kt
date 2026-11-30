@@ -12,7 +12,7 @@ import java.util.TimeZone
 
 /**
  * Holds the state of the Add sheet (which step, chosen type, date, category) and saves
- * the transaction. A ViewModel survives screen rotation, so nothing is lost when the phone turns.
+ * the transaction. Also used to edit an existing transaction (see [loadForEdit]). A ViewModel survives screen rotation, so nothing is lost when the phone turns.
  */
 class AddTransactionViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -30,6 +30,28 @@ class AddTransactionViewModel(app: Application) : AndroidViewModel(app) {
 
     /** The chosen category chip (expenses only). */
     var selectedCategoryId: Int? = null
+
+    /** In edit mode: the id of the transaction being edited. null = adding a new one. */
+    var editingId: Int? = null
+        private set
+
+    /** True once the transaction being edited has been loaded (so rotation doesn't reload it). */
+    var editLoaded = false
+        private set
+
+    /**
+     * Edit mode: loads an existing transaction and copies its type, date and category into this
+     * ViewModel. Returns it so the screen can fill in the text boxes, or null if it's gone.
+     */
+    suspend fun loadForEdit(id: Int): TransactionEntity? {
+        val t = repository.getTransaction(id) ?: return null
+        editingId = id
+        type = t.type
+        dateMillis = t.date
+        selectedCategoryId = t.categoryId
+        editLoaded = true
+        return t
+    }
 
     /** What happened when the user tapped Save. */
     enum class SaveResult { SAVED, INVALID_AMOUNT, MISSING_CATEGORY }
@@ -75,17 +97,19 @@ class AddTransactionViewModel(app: Application) : AndroidViewModel(app) {
             else "Income"
         }
 
-        repository.addTransaction(
-            TransactionEntity(
-                userId = "",  // the repository fills in the current user's id
-                name = name,
-                amount = amount,
-                type = type ?: TransactionType.EXPENSE,
-                categoryId = categoryId,
-                date = dateMillis,
-                note = noteText.trim().ifEmpty { null },  // empty note is saved as "no note"
-            )
+        val transaction = TransactionEntity(
+            id = editingId ?: 0,  // 0 = new row; otherwise the row being edited
+            userId = "",          // the repository fills in the current user's id
+            name = name,
+            amount = amount,
+            type = type ?: TransactionType.EXPENSE,
+            categoryId = categoryId,
+            date = dateMillis,
+            note = noteText.trim().ifEmpty { null },  // empty note is saved as "no note"
         )
+        // Edit mode updates the existing row; otherwise insert a new one.
+        if (editingId != null) repository.updateTransaction(transaction)
+        else repository.addTransaction(transaction)
         return SaveResult.SAVED
     }
 }

@@ -34,6 +34,7 @@
 
         <!-- ===== Overall budget card: spent vs budget, remaining, bar, days left ===== -->
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/card_budget"
             style="@style/CardStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -192,7 +193,9 @@
                 android:layout_margin="8dp" />
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- ===== Category list ===== -->
+        <!-- ===== Category list =====
+             The lists are not focusable: otherwise, when the Add sheet closes, Android gives the
+             list focus, draws a grey focus highlight on it, and scrolls the page to it. -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -204,6 +207,8 @@
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rv_categories"
+            android:focusable="false"
+            android:focusableInTouchMode="false"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
@@ -236,8 +241,21 @@
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rv_transactions"
+            android:focusable="false"
+            android:focusableInTouchMode="false"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:nestedScrollingEnabled="false" />
+
+        <!-- Shown instead of the list when there are no transactions yet -->
+        <TextView
+            android:id="@+id/tv_no_transactions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingVertical="16dp"
+            android:text="@string/no_transactions_yet"
+            android:textColor="@color/text_secondary"
+            android:textSize="14sp"
+            android:visibility="gone" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

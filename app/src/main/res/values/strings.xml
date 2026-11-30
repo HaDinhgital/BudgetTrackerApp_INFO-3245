@@ -18,6 +18,9 @@
     <string name="see_all">See all</string>
     <string name="has_note">Has a note</string>
     <string name="no_spending_yet">No spending yet this month</string>
+    <string name="no_transactions_yet">No transactions yet. Tap Add to record your first one.</string>
+    <string name="no_budget_set">No monthly budget set yet</string>
+    <string name="set_budget_hint">Set one in the Budgets tab</string>
 
     <!-- Placeholder tabs -->
     <string name="coming_soon">Coming soon</string>

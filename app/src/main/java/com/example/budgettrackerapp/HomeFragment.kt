@@ -1,5 +1,7 @@
 package com.example.budgettrackerapp
 
+import android.graphics.Color
+import android.graphics.Typeface
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -7,6 +9,10 @@ import android.view.ViewGroup
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.github.mikephil.charting.charts.PieChart
@@ -16,17 +22,21 @@ import com.github.mikephil.charting.data.PieDataSet
 import com.github.mikephil.charting.data.PieEntry
 import com.github.mikephil.charting.formatter.PercentFormatter
 import com.google.android.material.bottomnavigation.BottomNavigationView
-import com.google.android.material.button.MaterialButton
 import com.google.android.material.progressindicator.LinearProgressIndicator
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Locale
+import kotlinx.coroutines.launch
 
 /**
- * The Home tab. In Phase 1 everything comes from [SampleData].
- * Phase 4 will move this data into a HomeViewModel backed by the Room database.
+ * The Home tab. It only draws what [HomeViewModel] gives it; the ViewModel does the math.
+ * When the database changes (e.g. a new transaction is saved), the ViewModel sends a new
+ * state and [render] redraws the screen automatically.
  */
 class HomeFragment : Fragment() {
+
+    private val viewModel: HomeViewModel by viewModels()
+
+    // The two lists' adapters. We keep them so we can give them new data later.
+    private val categoryAdapter = CategoryAdapter()
+    private val transactionAdapter = TransactionAdapter()
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
@@ -35,47 +45,78 @@ class HomeFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        showMonthHeader(view)
-        showBudgetCard(view)
-
-        // Income and expense totals, side by side
-        view.findViewById<TextView>(R.id.tv_income).text = formatMoney(SampleData.totalIncome)
-        view.findViewById<TextView>(R.id.tv_expenses).text = formatMoney(SampleData.totalSpent)
-
-        setUpPieChart(view.findViewById(R.id.pie_chart), SampleData.categories)
-
-        // Category list and recent transactions use RecyclerViews (see Adapters.kt)
         view.findViewById<RecyclerView>(R.id.rv_categories).apply {
             layoutManager = LinearLayoutManager(requireContext())
-            adapter = CategoryAdapter(SampleData.categories)
+            adapter = categoryAdapter
         }
         view.findViewById<RecyclerView>(R.id.rv_transactions).apply {
             layoutManager = LinearLayoutManager(requireContext())
-            adapter = TransactionAdapter(SampleData.transactions)
+            adapter = transactionAdapter
         }
 
-        // "See all" switches to the Transactions tab by selecting it in the bottom nav.
-        view.findViewById<MaterialButton>(R.id.btn_see_all).setOnClickListener {
-            requireActivity().findViewById<BottomNavigationView>(R.id.bottom_nav)
-                .selectedItemId = R.id.nav_transactions
+        // "See all" switches to the Transactions tab.
+        view.findViewById<View>(R.id.btn_see_all).setOnClickListener { selectTab(R.id.nav_transactions) }
+
+        // Watch the ViewModel's state while the screen is visible and redraw on every change.
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.uiState.collect { state -> if (state != null) render(view, state) }
+            }
         }
     }
 
-    /** Shows the current month and year, e.g. "November 2026". */
-    private fun showMonthHeader(view: View) {
-        val monthFormat = SimpleDateFormat("MMMM yyyy", Locale.getDefault())
-        view.findViewById<TextView>(R.id.tv_month).text = monthFormat.format(Calendar.getInstance().time)
+    /** Switches to another bottom-nav tab, e.g. R.id.nav_budgets. */
+    private fun selectTab(tabId: Int) {
+        requireActivity().findViewById<BottomNavigationView>(R.id.bottom_nav).selectedItemId = tabId
     }
 
-    /** Fills in the overall budget card: spent, budget, progress bar, remaining, days left. */
-    private fun showBudgetCard(view: View) {
-        val spent = SampleData.totalSpent
-        val budget = SampleData.monthlyBudget
+    /** Fills every part of the screen from [state]. */
+    private fun render(view: View, state: HomeUiState) {
+        view.findViewById<TextView>(R.id.tv_month).text = state.monthLabel
+        showBudgetCard(view, state)
+
+        // Income and expense totals, side by side
+        view.findViewById<TextView>(R.id.tv_income).text = formatMoney(state.totalIncome)
+        view.findViewById<TextView>(R.id.tv_expenses).text = formatMoney(state.totalSpent)
+
+        showPieChart(view.findViewById(R.id.pie_chart), state.categories, state.totalSpent)
+        categoryAdapter.submit(state.categories)
+
+        // Recent transactions, or a friendly message if there are none yet.
+        transactionAdapter.submit(state.recent)
+        view.findViewById<View>(R.id.tv_no_transactions).visibility =
+            if (state.recent.isEmpty()) View.VISIBLE else View.GONE
+    }
+
+    /** The overall budget card: spent, budget, progress bar, remaining, days left. */
+    private fun showBudgetCard(view: View, state: HomeUiState) {
+        val spentView = view.findViewById<TextView>(R.id.tv_spent)
+        val caption = view.findViewById<TextView>(R.id.tv_budget_caption)
+        val progress = view.findViewById<LinearProgressIndicator>(R.id.progress_budget)
+        val remaining = view.findViewById<TextView>(R.id.tv_remaining)
+        val card = view.findViewById<View>(R.id.card_budget)
+
+        spentView.text = formatMoney(state.totalSpent)
+        val days = state.daysLeft
+        view.findViewById<TextView>(R.id.tv_days_left).text =
+            if (days == 1) "1 day left" else "$days days left"
+
+        val budget = state.budget
+        if (budget == null || budget <= 0.0) {
+            // No budget yet: no progress bar; tapping the card opens the Budgets tab.
+            caption.setText(R.string.no_budget_set)
+            progress.visibility = View.GONE
+            remaining.setText(R.string.set_budget_hint)
+            remaining.setTextColor(ContextCompat.getColor(requireContext(), R.color.brand))
+            card.setOnClickListener { selectTab(R.id.nav_budgets) }
+            return
+        }
+        card.setOnClickListener(null)
+        card.isClickable = false
+
+        val spent = state.totalSpent
         val percentUsed = ((spent / budget) * 100).toInt()
-
-        view.findViewById<TextView>(R.id.tv_spent).text = formatMoney(spent)
-        view.findViewById<TextView>(R.id.tv_budget_caption).text =
-            "of ${formatMoney(budget)} monthly budget · $percentUsed% used"
+        caption.text = "of ${formatMoney(budget)} monthly budget · $percentUsed% used"
 
         // Pick color + text from the status, so it's readable without relying on color.
         val (colorRes, remainingText) = when (budgetStatus(spent, budget)) {
@@ -84,34 +125,24 @@ class HomeFragment : Fragment() {
             BudgetStatus.OK -> R.color.ok to "✔ OK · ${formatMoney(budget - spent)} remaining"
         }
         val color = ContextCompat.getColor(requireContext(), colorRes)
-
-        view.findViewById<LinearProgressIndicator>(R.id.progress_budget).apply {
-            setProgressCompat(percentUsed.coerceAtMost(100), false)
-            setIndicatorColor(color)
-        }
-        view.findViewById<TextView>(R.id.tv_remaining).apply {
-            text = remainingText
-            setTextColor(color)
-        }
-
-        // Days left in the month, counting today (on the last day it says "1 day left").
-        val cal = Calendar.getInstance()
-        val daysLeft = cal.getActualMaximum(Calendar.DAY_OF_MONTH) - cal.get(Calendar.DAY_OF_MONTH) + 1
-        view.findViewById<TextView>(R.id.tv_days_left).text =
-            if (daysLeft == 1) "1 day left" else "$daysLeft days left"
+        progress.visibility = View.VISIBLE
+        progress.setProgressCompat(percentUsed.coerceAtMost(100), false)
+        progress.setIndicatorColor(color)
+        remaining.text = remainingText
+        remaining.setTextColor(color)
     }
 
     /** Draws a donut-style pie chart with one slice per category that has spending. */
-    private fun setUpPieChart(chart: PieChart, categories: List<CategorySpend>) {
+    private fun showPieChart(chart: PieChart, categories: List<CategorySpend>, totalSpent: Double) {
         val ctx = requireContext()
         val textPrimary = ContextCompat.getColor(ctx, R.color.text_primary)
         val textSecondary = ContextCompat.getColor(ctx, R.color.text_secondary)
 
-        // One color per category, in the same order as the default categories.
+        // One color per category, by its position in the list, so a category keeps its color.
         val palette = listOf(R.color.chart_1, R.color.chart_2, R.color.chart_3, R.color.chart_4, R.color.chart_5)
             .map { ContextCompat.getColor(ctx, it) }
 
-        // Build slices, skipping categories with $0 spent. Each slice keeps its category's color.
+        // Build slices, skipping categories with $0 spent.
         val entries = mutableListOf<PieEntry>()
         val colors = mutableListOf<Int>()
         categories.forEachIndexed { index, c ->
@@ -136,7 +167,7 @@ class HomeFragment : Fragment() {
             // mode and dark in dark mode, so it contrasts with the slice colors in both themes.
             valueTextColor = ContextCompat.getColor(ctx, R.color.surface)
             valueTextSize = 12f
-            valueTypeface = android.graphics.Typeface.DEFAULT_BOLD
+            valueTypeface = Typeface.DEFAULT_BOLD
         }
 
         chart.apply {
@@ -155,8 +186,8 @@ class HomeFragment : Fragment() {
             isDrawHoleEnabled = true
             holeRadius = 50f
             setTransparentCircleAlpha(0)
-            setHoleColor(android.graphics.Color.TRANSPARENT)
-            centerText = "Spent\n${formatMoney(SampleData.totalSpent)}"
+            setHoleColor(Color.TRANSPARENT)
+            centerText = "Spent\n${formatMoney(totalSpent)}"
             setCenterTextColor(textPrimary)
             setCenterTextSize(16f)
 
@@ -166,6 +197,9 @@ class HomeFragment : Fragment() {
                 horizontalAlignment = Legend.LegendHorizontalAlignment.CENTER
                 orientation = Legend.LegendOrientation.HORIZONTAL
                 isWordWrapEnabled = true
+                // Extra gap between entries: the chart library under-measures emoji, which
+                // otherwise makes a label touch the next color square.
+                xEntrySpace = 16f
                 textColor = textPrimary
                 textSize = 12f
             }

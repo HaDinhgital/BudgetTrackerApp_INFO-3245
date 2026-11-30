@@ -8,6 +8,10 @@ short comments explaining what each part does. Explain changes briefly after eac
 - Build ONE phase at a time, then stop so the team can run and test it.
 - After each phase builds successfully, commit it, e.g. "Phase 1: update Home and navigation".
 - Never add a Co-Authored-By line or any Claude/AI attribution to commit messages or PRs.
+- End-of-project plan: squash-merge `testing_full_app` into `main` locally WITHOUT CLAUDE.md
+  (`git merge --squash`, then `git rm --cached CLAUDE.md`), push main, then delete
+  `testing_full_app` locally and on GitHub. Never open a GitHub pull request from
+  `testing_full_app` (GitHub keeps PR commits even after the branch is deleted).
 - Before writing code, read the existing files; reuse what matches, change what differs.
 - Build from the command line: set `JAVA_HOME` to Android Studio's JBR
   (`C:/Program Files/Android/Android Studio/jbr`) and run `./gradlew assembleDebug`.
@@ -118,4 +122,9 @@ a Log out button.
 - Phase 3: done. `AddTransactionSheet` (2 steps: choose type, then form) +
   `AddTransactionViewModel` save real rows via `BudgetRepository.addTransaction()`. Category chips
   are built from the DB (`item_category_chip.xml`). Dates are stored as the picked day at the
-  current local time of day. Home still shows SampleData until Phase 4.
+  current local time of day.
+- Phase 4: done. `HomeViewModel` combines categories, this month's transactions, the 5 most recent
+  transactions and the budget (`BudgetPrefs`, SharedPreferences, stored in cents per userId) into
+  one `HomeUiState`; `HomeFragment` just renders it. SampleData is gone. `DateUtils` holds shared
+  date helpers. Home's RecyclerViews are non-focusable on purpose (otherwise a grey focus
+  highlight + scroll jump appears after the Add sheet closes).

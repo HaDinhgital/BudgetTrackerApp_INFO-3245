@@ -22,9 +22,6 @@ import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.datepicker.MaterialDatePicker
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Locale
 
 /**
  * The bottom sheet opened by the "Add" button.
@@ -171,18 +168,8 @@ class AddTransactionSheet : BottomSheetDialogFragment() {
 
     /** Shows "Today", "Yesterday", or a date like "Nov 14, 2026". */
     private fun updateDateButton() {
-        val chosen = Calendar.getInstance().apply { timeInMillis = viewModel.dateMillis }
-        val today = Calendar.getInstance()
-        val yesterday = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }
-        dateButton.text = when {
-            sameDay(chosen, today) -> getString(R.string.today)
-            sameDay(chosen, yesterday) -> getString(R.string.yesterday)
-            else -> SimpleDateFormat("MMM d, yyyy", Locale.getDefault()).format(chosen.time)
-        }
+        dateButton.text = DateUtils.friendlyDate(requireContext(), viewModel.dateMillis, alwaysShowYear = true)
     }
-
-    private fun sameDay(a: Calendar, b: Calendar) =
-        a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
 
     /** Validates and saves. The sheet only closes once the database insert has finished. */
     private fun save(saveButton: MaterialButton) {

@@ -12,6 +12,7 @@ class BudgetRepository(context: Context) {
     private val db = AppDatabase.get(context)
     private val categoryDao = db.categoryDao()
     private val transactionDao = db.transactionDao()
+    private val budgetPrefs = BudgetPrefs(context)
 
     private val userId get() = UserSession.userId
 
@@ -44,6 +45,16 @@ class BudgetRepository(context: Context) {
     fun observeTransactionsBetween(start: Long, end: Long): Flow<List<TransactionEntity>> =
         transactionDao.observeBetween(userId, start, end)
 
+    fun observeRecentTransactions(count: Int): Flow<List<TransactionEntity>> =
+        transactionDao.observeRecent(userId, count)
+
     suspend fun addTransaction(transaction: TransactionEntity): Long =
         transactionDao.insert(transaction.copy(userId = userId))
+
+    // ---------- Monthly budget (SharedPreferences) ----------
+
+    /** The overall monthly budget, or null if not set yet. Updates live. */
+    fun observeMonthlyBudget(): Flow<Double?> = budgetPrefs.observeMonthlyBudget(userId)
+
+    fun setMonthlyBudget(amount: Double) = budgetPrefs.setMonthlyBudget(userId, amount)
 }

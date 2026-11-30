@@ -18,6 +18,10 @@ interface TransactionDao {
     )
     fun observeBetween(userId: String, start: Long, end: Long): Flow<List<TransactionEntity>>
 
+    /** The newest [count] transactions of any month, newest first (for "Recent transactions"). */
+    @Query("SELECT * FROM transactions WHERE userId = :userId ORDER BY date DESC, id DESC LIMIT :count")
+    fun observeRecent(userId: String, count: Int): Flow<List<TransactionEntity>>
+
     /** Returns the new row's id. */
     @Insert
     suspend fun insert(transaction: TransactionEntity): Long

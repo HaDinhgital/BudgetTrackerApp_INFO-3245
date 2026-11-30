@@ -14,8 +14,16 @@ import com.google.android.material.progressindicator.LinearProgressIndicator
  * - With a limit: "spent / limit", a colored progress bar, and a status line (OK / Near / Over).
  * - Without a limit: just the amount spent, no bar.
  */
-class CategoryAdapter(private val items: List<CategorySpend>) :
-    RecyclerView.Adapter<CategoryAdapter.VH>() {
+class CategoryAdapter : RecyclerView.Adapter<CategoryAdapter.VH>() {
+
+    private var items: List<CategorySpend> = emptyList()
+
+    /** Replaces the rows shown with [newItems] and redraws the list. */
+    @android.annotation.SuppressLint("NotifyDataSetChanged")
+    fun submit(newItems: List<CategorySpend>) {
+        items = newItems
+        notifyDataSetChanged()
+    }
 
     // Holds references to the views in one row (item_category.xml) so we don't look them up every time.
     class VH(v: View) : RecyclerView.ViewHolder(v) {
@@ -67,8 +75,16 @@ class CategoryAdapter(private val items: List<CategorySpend>) :
  * Shows recent transactions: emoji, name, "category · date", and the amount.
  * Income is "+" in green, expenses are "−". A small note icon appears if the transaction has a note.
  */
-class TransactionAdapter(private val items: List<Transaction>) :
-    RecyclerView.Adapter<TransactionAdapter.VH>() {
+class TransactionAdapter : RecyclerView.Adapter<TransactionAdapter.VH>() {
+
+    private var items: List<Transaction> = emptyList()
+
+    /** Replaces the rows shown with [newItems] and redraws the list. */
+    @android.annotation.SuppressLint("NotifyDataSetChanged")
+    fun submit(newItems: List<Transaction>) {
+        items = newItems
+        notifyDataSetChanged()
+    }
 
     class VH(v: View) : RecyclerView.ViewHolder(v) {
         val emoji: TextView = v.findViewById(R.id.tv_emoji)

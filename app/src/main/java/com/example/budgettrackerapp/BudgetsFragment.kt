@@ -17,7 +17,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.example.budgettrackerapp.data.Category
+import com.example.budgettrackerapp.data.CategoryLimit
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.textfield.TextInputEditText
@@ -32,7 +32,7 @@ import java.util.Locale
 class BudgetsFragment : Fragment() {
 
     private val viewModel: BudgetsViewModel by viewModels()
-    private val adapter = BudgetCategoryAdapter { category -> onCategoryTapped(category) }
+    private val adapter = BudgetCategoryAdapter { item -> onCategoryTapped(item) }
 
     // The popup that's open right now (if any), so we can close it if the screen goes away.
     private var openDialog: AlertDialog? = null
@@ -67,6 +67,10 @@ class BudgetsFragment : Fragment() {
     }
 
     private fun render(view: View, state: BudgetsUiState) {
+        // "Budget for December 2026": edits here only change this month.
+        view.findViewById<TextView>(R.id.tv_budgets_month).text =
+            getString(R.string.budget_for_month, state.monthLabel)
+
         val budget = state.budget
         view.findViewById<TextView>(R.id.tv_budget_amount).text =
             if (budget == null) getString(R.string.not_set) else formatMoney(budget)
@@ -101,9 +105,10 @@ class BudgetsFragment : Fragment() {
         )
     }
 
-    /** Popup to set, change, or remove one category's limit. */
-    private fun onCategoryTapped(category: Category) {
-        val max = viewModel.maxLimitFor(category)
+    /** Popup to set, change, or remove one category's limit (this month only). */
+    private fun onCategoryTapped(item: CategoryLimit) {
+        val category = item.category
+        val max = viewModel.maxLimitFor(item)
         if (max == null) {
             // Limits are part of the monthly budget, so the budget has to exist first.
             Toast.makeText(requireContext(), R.string.set_budget_first, Toast.LENGTH_SHORT).show()
@@ -112,12 +117,12 @@ class BudgetsFragment : Fragment() {
         }
         showAmountDialog(
             title = getString(R.string.limit_for, "${category.emoji} ${category.name}"),
-            current = category.limit,
+            current = item.limit,
             helper = "Up to ${formatMoney(max)} available. Leave empty for no limit.",
-            onSave = { text -> viewModel.setCategoryLimit(category, text) },
+            onSave = { text -> viewModel.setCategoryLimit(item, text) },
             // Only offer "Remove limit" if there is one to remove.
-            onRemove = if (category.limit != null) {
-                { viewLifecycleOwner.lifecycleScope.launch { viewModel.removeCategoryLimit(category) } }
+            onRemove = if (item.limit != null) {
+                { viewLifecycleOwner.lifecycleScope.launch { viewModel.removeCategoryLimit(item) } }
             } else null,
         )
     }

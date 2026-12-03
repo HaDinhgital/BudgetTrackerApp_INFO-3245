@@ -1,6 +1,5 @@
 package com.example.budgettrackerapp.data
 
-import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -19,9 +18,7 @@ data class Category(
     val userId: String,
     val name: String,
     val emoji: String,
-    // Optional monthly limit; null means "no limit". The column is named limit_amount
-    // because LIMIT is a reserved word in SQL.
-    @ColumnInfo(name = "limit_amount") val limit: Double? = null,
+    // (Limits are NOT stored here: each month has its own, see CategoryBudget.)
     // True only for "Other", which can never be deleted.
     val isOther: Boolean = false,
 )

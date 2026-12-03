@@ -22,6 +22,7 @@
             android:layout_height="wrap_content"
             android:textColor="@color/text_secondary"
             android:text="@string/budgets_subtitle"
+            tools:text="Budget for December 2026"
             android:textSize="14sp" />
 
         <TextView

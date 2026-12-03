@@ -12,14 +12,18 @@ import androidx.room.RoomDatabase
  * fallback below simply wipes and recreates the database when the version changes.
  */
 @Database(
-    entities = [Category::class, TransactionEntity::class],
-    version = 1,
+    entities = [
+        Category::class, TransactionEntity::class, MonthlyBudget::class, CategoryBudget::class,
+    ],
+    // Version 2: added monthly_budgets + category_budgets and removed the limit from categories.
+    version = 2,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun categoryDao(): CategoryDao
     abstract fun transactionDao(): TransactionDao
+    abstract fun budgetDao(): BudgetDao
 
     companion object {
         // Only one database object should exist for the whole app.

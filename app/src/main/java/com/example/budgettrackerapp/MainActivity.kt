@@ -81,7 +81,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * Makes sure the current user has the default categories (only inserts them the first time).
+     * Makes sure the current user has the default categories (only inserts them the first time)
+     * and that this month has a budget (copied from last month if needed).
      * Database work must run off the main thread, so it runs in a coroutine (lifecycleScope.launch);
      * Room automatically moves the actual query to a background thread.
      */
@@ -89,6 +90,8 @@ class MainActivity : AppCompatActivity() {
         val repository = BudgetRepository(this)
         lifecycleScope.launch {
             repository.ensureDefaultCategories()
+            // New month with no budget yet? Copy last month's budget and category limits into it.
+            repository.ensureMonthBudget(DateUtils.monthKey())
             // Handy check while developing: filter Logcat by "BudgetDB" to see the categories.
             val names = repository.getCategories().joinToString { "${it.emoji} ${it.name}" }
             Log.d("BudgetDB", "Categories: $names")

@@ -24,7 +24,7 @@ short comments explaining what each part does. Explain changes briefly after eac
 - Single activity (MainActivity) with a BottomNavigationView and one fragment per tab
 - ViewModel for each screen to hold its state
 - Room for the local database
-- SharedPreferences for the overall monthly budget and app settings
+- SharedPreferences for app settings (theme, currency)
 - MPAndroidChart for a pie chart of spending by category
 - Firebase Authentication for user accounts (added in a later phase)
 - Firestore for cloud backup (stretch goal)
@@ -43,9 +43,16 @@ values-night/colors.xml.
 - Category limits that are set cannot add up to more than the overall budget. Block it with a
   message like "Only $X left to assign."
 - Every expense must have a category. Income has no category.
+- Budgets are stored month by month (budget history). Each month has its own overall budget and
+  its own category limits. When the app opens in a month with no budget yet, the previous
+  month's overall budget and category limits are copied into it. All rules above apply per month
+  (a month's category limits can't add up to more than that month's overall budget).
 
 ## Home screen (top to bottom)
-- Current month and year
+- Month switcher: previous/next arrows around "November 2026". Starts on the current month; can't
+  go into the future. Past months are view-only and show that month's budget, spending, category
+  amounts and pie chart, plus a summary line like "Spent $2,180.00 · $120.00 under budget" or
+  "$40.00 over budget" (instead of "days left").
 - Overall budget card: amount spent vs. overall budget, remaining amount, a progress bar, and
   days left in the month
 - Income total and expense total for the month, side by side
@@ -73,7 +80,8 @@ values-night/colors.xml.
 
 ## Budgets screen
 Set the overall monthly budget and optionally set each category's limit. Show how much of the
-overall budget is assigned to category limits vs. unassigned.
+overall budget is assigned to category limits vs. unassigned. Edits only change the current
+month; past months keep their own budgets.
 
 ## Transactions screen
 Full list grouped by date, a month switcher at the top with that month's income and expense
@@ -86,14 +94,19 @@ section with the app version and team names. After login is added: show the logg
 a Log out button.
 
 ## Data (Room)
-- Category entity: id, userId (String), name, emoji, limit (nullable Double), isOther (Boolean).
+- Category entity: id, userId (String), name, emoji, isOther (Boolean). No limit here.
+- MonthlyBudget: id, userId, month (String "yyyy-MM"), overallBudget (Double). One row per user
+  per month.
+- CategoryBudget: id, userId, month ("yyyy-MM"), categoryId, limit (nullable Double; column
+  `limit_amount`). One row per user per month per category; no row or null = no limit.
 - TransactionEntity (named this to avoid clashing with Room's @Transaction annotation): id,
   userId (String), name, amount, type ("EXPENSE" or "INCOME"), categoryId (nullable Int, null for
   income), date (Long timestamp), note (nullable String).
 - Until login is built, use the placeholder userId "local". All queries filter by the current
   userId.
 - Insert the 5 default categories for a user the first time that user opens the app.
-- Store the overall monthly budget in SharedPreferences, keyed by userId.
+- When the app opens in a month with no MonthlyBudget row, copy the overall budget and category
+  limits from the most recent earlier month that has one.
 - Format amounts as Canadian dollars, right-aligned, with tabular numbers.
 
 ## Build phases (one at a time; stop after each so the team can test)
@@ -153,3 +166,12 @@ a Log out button.
   (`setCurrency()` / `currencySymbol()` in Money.kt). "Reset all data" =
   `BudgetRepository.resetAllData()` (current user's transactions, categories and budget, then the
   default categories again). Team names in About are a placeholder string (`team_names`).
+- Extra (after Phase 7): month-by-month budget history. `BudgetPrefs` is gone; budgets live in
+  Room tables `monthly_budgets` (`MonthlyBudget`) and `category_budgets` (`CategoryBudget`) via
+  `BudgetDao`; Category has no limit any more. DB is version 2 (destructive fallback wiped old
+  data once). Month keys are "yyyy-MM" from `DateUtils.monthKey()`. Copy-forward is
+  `BudgetRepository.ensureMonthBudget(month)`, called on launch (MainActivity), in the Home and
+  Budgets ViewModels, and before every budget edit. `observeCategoryLimits(month)` pairs each
+  category with that month's limit (`CategoryLimit`). Budgets edits the current month only.
+  `HomeViewModel` has a `monthStart` StateFlow + `flatMapLatest` like Transactions; past months
+  are view-only (no days left, summary line instead, recent list = that month's latest 5).

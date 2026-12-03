@@ -57,6 +57,10 @@ class HomeFragment : Fragment() {
             adapter = transactionAdapter
         }
 
+        // Month switcher arrows (past months are view-only; the future is blocked in the ViewModel).
+        view.findViewById<View>(R.id.btn_prev_month).setOnClickListener { viewModel.previousMonth() }
+        view.findViewById<View>(R.id.btn_next_month).setOnClickListener { viewModel.nextMonth() }
+
         // "See all" switches to the Transactions tab.
         view.findViewById<View>(R.id.btn_see_all).setOnClickListener { selectTab(R.id.nav_transactions) }
 
@@ -75,7 +79,7 @@ class HomeFragment : Fragment() {
 
     /** Fills every part of the screen from [state]. */
     private fun render(view: View, state: HomeUiState) {
-        view.findViewById<TextView>(R.id.tv_month).text = state.monthLabel
+        showMonthSwitcher(view, state)
         showBudgetCard(view, state)
 
         // Income and expense totals, side by side
@@ -86,9 +90,25 @@ class HomeFragment : Fragment() {
         categoryAdapter.submit(state.categories)
 
         // Recent transactions, or a friendly message if there are none yet.
+        view.findViewById<TextView>(R.id.tv_recent_title).text =
+            if (state.isCurrentMonth) getString(R.string.recent_transactions)
+            else getString(R.string.month_transactions, state.monthLabel)
         transactionAdapter.submit(state.recent)
-        view.findViewById<View>(R.id.tv_no_transactions).visibility =
-            if (state.recent.isEmpty()) View.VISIBLE else View.GONE
+        view.findViewById<TextView>(R.id.tv_no_transactions).apply {
+            visibility = if (state.recent.isEmpty()) View.VISIBLE else View.GONE
+            setText(if (state.isCurrentMonth) R.string.no_transactions_yet else R.string.no_transactions_month)
+        }
+    }
+
+    /** "< November 2026 >" at the top. The next arrow is dimmed on the current month. */
+    private fun showMonthSwitcher(view: View, state: HomeUiState) {
+        view.findViewById<TextView>(R.id.tv_month).text = state.monthLabel
+        view.findViewById<View>(R.id.btn_next_month).apply {
+            isEnabled = !state.isCurrentMonth
+            alpha = if (state.isCurrentMonth) 0.3f else 1f
+        }
+        view.findViewById<View>(R.id.tv_read_only).visibility =
+            if (state.isCurrentMonth) View.GONE else View.VISIBLE
     }
 
     /** The overall budget card: spent, budget, progress bar, remaining, days left. */
@@ -100,22 +120,37 @@ class HomeFragment : Fragment() {
         val card = view.findViewById<View>(R.id.card_budget)
 
         spentView.text = formatMoney(state.totalSpent)
+        view.findViewById<TextView>(R.id.tv_spent_label).text =
+            if (state.isCurrentMonth) getString(R.string.spent_this_month)
+            else getString(R.string.spent_in_month, state.monthLabel)
+
+        // "Days left" only makes sense for the current month.
+        val daysLeftView = view.findViewById<TextView>(R.id.tv_days_left)
         val days = state.daysLeft
-        view.findViewById<TextView>(R.id.tv_days_left).text =
-            if (days == 1) "1 day left" else "$days days left"
+        daysLeftView.text = if (days == 1) "1 day left" else "$days days left"
+        daysLeftView.visibility = if (state.isCurrentMonth) View.VISIBLE else View.GONE
+
+        // The card is only tappable in one case (current month, no budget), set below.
+        card.setOnClickListener(null)
+        card.isClickable = false
 
         val budget = state.budget
         if (budget == null || budget <= 0.0) {
-            // No budget yet: no progress bar; tapping the card opens the Budgets tab.
-            caption.setText(R.string.no_budget_set)
             progress.visibility = View.GONE
-            remaining.setText(R.string.set_budget_hint)
-            remaining.setTextColor(ContextCompat.getColor(requireContext(), R.color.brand))
-            card.setOnClickListener { selectTab(R.id.nav_budgets) }
+            if (state.isCurrentMonth) {
+                // No budget yet: tapping the card opens the Budgets tab.
+                caption.setText(R.string.no_budget_set)
+                remaining.setText(R.string.set_budget_hint)
+                remaining.setTextColor(ContextCompat.getColor(requireContext(), R.color.brand))
+                card.setOnClickListener { selectTab(R.id.nav_budgets) }
+            } else {
+                // Past month without a budget: just say so (view only).
+                caption.setText(R.string.no_budget_that_month)
+                remaining.text = getString(R.string.summary_no_budget, formatMoney(state.totalSpent))
+                remaining.setTextColor(ContextCompat.getColor(requireContext(), R.color.text_secondary))
+            }
             return
         }
-        card.setOnClickListener(null)
-        card.isClickable = false
 
         val spent = state.totalSpent
         val percentUsed = ((spent / budget) * 100).toInt()
@@ -131,8 +166,25 @@ class HomeFragment : Fragment() {
         progress.visibility = View.VISIBLE
         progress.setProgressCompat(percentUsed.coerceAtMost(100), false)
         progress.setIndicatorColor(color)
-        remaining.text = remainingText
         remaining.setTextColor(color)
+        remaining.text = if (state.isCurrentMonth) remainingText else pastMonthSummary(spent, budget)
+
+        // A finished month is simply under or over: green if under (or exactly on), red if over.
+        if (!state.isCurrentMonth) {
+            val pastColor = if (toCents(spent) > toCents(budget)) R.color.over else R.color.ok
+            remaining.setTextColor(ContextCompat.getColor(requireContext(), pastColor))
+        }
+    }
+
+    /** e.g. "Spent $2,180.00 · $120.00 under budget" or "Spent $2,340.00 · $40.00 over budget". */
+    private fun pastMonthSummary(spent: Double, budget: Double): String {
+        val spentText = formatMoney(spent)
+        val difference = toCents(budget) - toCents(spent)   // compare in cents (no rounding errors)
+        return when {
+            difference > 0 -> getString(R.string.summary_under, spentText, formatMoney(difference / 100.0))
+            difference < 0 -> getString(R.string.summary_over, spentText, formatMoney(-difference / 100.0))
+            else -> getString(R.string.summary_exact, spentText)
+        }
     }
 
     /** Draws a donut-style pie chart with one slice per category that has spending. */

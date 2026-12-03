@@ -25,6 +25,13 @@ object DateUtils {
         return start.timeInMillis to end.timeInMillis
     }
 
+    /**
+     * The month as text for the database, e.g. "2026-11". Always uses Locale.US so the
+     * digits are the same on every phone (this text is a key, not something users read).
+     */
+    fun monthKey(millis: Long = System.currentTimeMillis()): String =
+        SimpleDateFormat("yyyy-MM", Locale.US).format(millis)
+
     /** e.g. "November 2026". */
     fun monthLabel(millis: Long = System.currentTimeMillis()): String =
         SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(millis)

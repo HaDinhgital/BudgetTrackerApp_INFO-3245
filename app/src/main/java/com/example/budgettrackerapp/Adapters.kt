@@ -7,7 +7,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
-import com.example.budgettrackerapp.data.Category
+import com.example.budgettrackerapp.data.CategoryLimit
 
 /**
  * Shows each category's spending on the Home screen.
@@ -181,13 +181,13 @@ class TransactionListAdapter(private val onClick: (Transaction) -> Unit) :
  * Category rows on the Budgets screen: name on the left, the limit (or "No limit") on the right.
  * Tapping a row calls [onClick] so the screen can open the "set limit" popup.
  */
-class BudgetCategoryAdapter(private val onClick: (Category) -> Unit) :
+class BudgetCategoryAdapter(private val onClick: (CategoryLimit) -> Unit) :
     RecyclerView.Adapter<BudgetCategoryAdapter.VH>() {
 
-    private var items: List<Category> = emptyList()
+    private var items: List<CategoryLimit> = emptyList()
 
     @android.annotation.SuppressLint("NotifyDataSetChanged")
-    fun submit(newItems: List<Category>) {
+    fun submit(newItems: List<CategoryLimit>) {
         items = newItems
         notifyDataSetChanged()
     }
@@ -203,10 +203,11 @@ class BudgetCategoryAdapter(private val onClick: (Category) -> Unit) :
     override fun getItemCount() = items.size
 
     override fun onBindViewHolder(h: VH, i: Int) {
-        val c = items[i]
+        val item = items[i]
+        val c = item.category
         val ctx = h.itemView.context
         h.name.text = "${c.emoji} ${c.name}"
-        val limit = c.limit
+        val limit = item.limit
         if (limit == null) {
             h.limit.setText(R.string.no_limit)
             h.limit.setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
@@ -214,6 +215,6 @@ class BudgetCategoryAdapter(private val onClick: (Category) -> Unit) :
             h.limit.text = formatMoney(limit)
             h.limit.setTextColor(ContextCompat.getColor(ctx, R.color.text_primary))
         }
-        h.itemView.setOnClickListener { onClick(c) }
+        h.itemView.setOnClickListener { onClick(item) }
     }
 }

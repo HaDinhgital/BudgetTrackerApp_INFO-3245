@@ -21,6 +21,14 @@
     <string name="no_transactions_yet">No transactions yet. Tap Add to record your first one.</string>
     <string name="no_budget_set">No monthly budget set yet</string>
     <string name="set_budget_hint">Set one in the Budgets tab</string>
+    <string name="spent_in_month">Spent in %1$s</string>
+    <string name="past_month_read_only">Past month · view only</string>
+    <string name="no_budget_that_month">No budget was set for this month</string>
+    <string name="month_transactions">Transactions in %1$s</string>
+    <string name="summary_under">Spent %1$s · %2$s under budget</string>
+    <string name="summary_over">Spent %1$s · %2$s over budget</string>
+    <string name="summary_exact">Spent %1$s · right on budget</string>
+    <string name="summary_no_budget">Spent %1$s</string>
 
     <!-- Add transaction sheet -->
     <string name="what_to_add">What do you want to add?</string>
@@ -45,6 +53,7 @@
 
     <!-- Budgets screen -->
     <string name="budgets_subtitle">Your plan for every month</string>
+    <string name="budget_for_month">Budget for %1$s</string>
     <string name="monthly_budget">Monthly budget</string>
     <string name="not_set">Not set</string>
     <string name="tap_to_change">Tap to change</string>

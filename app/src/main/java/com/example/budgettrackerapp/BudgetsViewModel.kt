@@ -100,4 +100,7 @@ class BudgetsViewModel(app: Application) : AndroidViewModel(app) {
 
     suspend fun removeCategoryLimit(item: CategoryLimit) =
         repository.setCategoryLimit(month, item.category, null)
+
+    /** Removes every category limit for this month (e.g. to start fresh with a new budget). */
+    suspend fun resetAllCategoryLimits() = repository.clearCategoryLimits(month)
 }

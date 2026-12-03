@@ -188,5 +188,16 @@
             android:focusable="false"
             android:focusableInTouchMode="false"
             android:nestedScrollingEnabled="false" />
+
+        <!-- Red text button: removes every category limit for this month (hidden if there are none) -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_reset_limits"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="16dp"
+            android:text="@string/reset_all_limits"
+            android:textColor="@color/over" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

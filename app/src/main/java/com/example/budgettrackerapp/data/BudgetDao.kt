@@ -56,6 +56,10 @@ interface BudgetDao {
     @Update
     suspend fun updateCategoryBudget(budget: CategoryBudget)
 
+    /** Removes every category limit for one month (other months are not touched). */
+    @Query("DELETE FROM category_budgets WHERE userId = :userId AND month = :month")
+    suspend fun deleteCategoryBudgetsForMonth(userId: String, month: String)
+
     // ---------- Reset all data ----------
 
     @Query("DELETE FROM monthly_budgets WHERE userId = :userId")

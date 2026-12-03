@@ -106,6 +106,10 @@ class BudgetRepository(context: Context) {
         }
     }
 
+    /** Removes all category limits for [month] only. The overall budget stays. */
+    suspend fun clearCategoryLimits(month: String) =
+        budgetDao.deleteCategoryBudgetsForMonth(userId, month)
+
     /**
      * Starts a new month's budget: if [month] has no budget yet, copy the overall budget and the
      * category limits from the most recent earlier month that has one (usually last month).

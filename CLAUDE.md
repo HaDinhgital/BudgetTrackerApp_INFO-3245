@@ -82,6 +82,8 @@ values-night/colors.xml.
 Set the overall monthly budget and optionally set each category's limit. Show how much of the
 overall budget is assigned to category limits vs. unassigned. Edits only change the current
 month; past months keep their own budgets.
+At the bottom, a red "Reset all category limits" text button (with confirmation) removes every
+limit for the current month only; hidden when no limits are set.
 
 ## Transactions screen
 Full list grouped by date, a month switcher at the top with that month's income and expense
@@ -175,3 +177,5 @@ a Log out button.
   category with that month's limit (`CategoryLimit`). Budgets edits the current month only.
   `HomeViewModel` has a `monthStart` StateFlow + `flatMapLatest` like Transactions; past months
   are view-only (no days left, summary line instead, recent list = that month's latest 5).
+  Budgets also has "Reset all category limits" (`BudgetRepository.clearCategoryLimits(month)`,
+  current month only).

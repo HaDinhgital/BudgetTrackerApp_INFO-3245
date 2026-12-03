@@ -69,6 +69,10 @@
     <string name="remove_limit">Remove limit</string>
     <string name="cancel">Cancel</string>
     <string name="set_budget_first">Set your monthly budget first</string>
+    <string name="reset_all_limits">Reset all category limits</string>
+    <string name="reset_limits_title">Reset all category limits?</string>
+    <string name="reset_limits_message">Every category limit for this month will be removed. Your monthly budget and past months stay the same.</string>
+    <string name="limits_reset">Category limits removed</string>
 
     <!-- Transactions screen -->
     <string name="previous_month">Previous month</string>

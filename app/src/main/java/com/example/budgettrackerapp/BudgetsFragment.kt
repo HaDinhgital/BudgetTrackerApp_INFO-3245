@@ -52,6 +52,9 @@ class BudgetsFragment : Fragment() {
         // Tapping the budget card opens the "Monthly budget" popup.
         view.findViewById<View>(R.id.card_monthly_budget).setOnClickListener { editMonthlyBudget() }
 
+        // Red "Reset all category limits" button at the bottom.
+        view.findViewById<View>(R.id.btn_reset_limits).setOnClickListener { confirmResetLimits() }
+
         // Redraw whenever the budget or the categories change.
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -93,6 +96,25 @@ class BudgetsFragment : Fragment() {
         }
 
         adapter.submit(state.categories)
+
+        // Only show the reset button when there is at least one limit to remove.
+        view.findViewById<View>(R.id.btn_reset_limits).visibility =
+            if (state.categories.any { it.limit != null }) View.VISIBLE else View.GONE
+    }
+
+    /** Asks "are you sure?", then removes every category limit for this month. */
+    private fun confirmResetLimits() {
+        openDialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.reset_limits_title)
+            .setMessage(R.string.reset_limits_message)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.reset) { _, _ ->
+                viewLifecycleOwner.lifecycleScope.launch {
+                    viewModel.resetAllCategoryLimits()
+                    Toast.makeText(requireContext(), R.string.limits_reset, Toast.LENGTH_SHORT).show()
+                }
+            }
+            .show()
     }
 
     /** Popup to set or change the overall monthly budget. */

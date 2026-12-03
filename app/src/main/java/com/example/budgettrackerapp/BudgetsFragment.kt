@@ -138,6 +138,7 @@ class BudgetsFragment : Fragment() {
         val input = content.findViewById<TextInputEditText>(R.id.et_dialog_amount)
 
         inputLayout.helperText = helper
+        inputLayout.prefixText = currencySymbol()  // "$", "€", ... from Settings > Currency
         // Pre-fill the current amount, e.g. "2500.00"
         current?.let { input.setText(String.format(Locale.US, "%.2f", it)) }
         input.doAfterTextChanged { inputLayout.error = null }  // clear the error while typing

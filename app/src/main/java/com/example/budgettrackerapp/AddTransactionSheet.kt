@@ -63,6 +63,7 @@ class AddTransactionSheet : BottomSheetDialogFragment() {
         stepChoose = view.findViewById(R.id.step_choose)
         stepForm = view.findViewById(R.id.step_form)
         amount = view.findViewById(R.id.et_amount)
+        amount.hint = "${currencySymbol()}0.00"  // e.g. "$0.00" or "€0.00" (Settings > Currency)
         chips = view.findViewById(R.id.chip_categories)
         categoryError = view.findViewById(R.id.tv_category_error)
         dateButton = view.findViewById(R.id.btn_date)

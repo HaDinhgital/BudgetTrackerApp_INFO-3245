@@ -13,6 +13,22 @@
         <item name="android:textStyle">bold</item>
     </style>
 
+    <!-- Settings screen: section title inside each card -->
+    <style name="SettingsHeading">
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- Settings screen: one button in a toggle group (equal widths) -->
+    <style name="SettingsToggle" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:paddingStart">0dp</item>
+        <item name="android:paddingEnd">0dp</item>
+    </style>
+
     <style name="CardStyle" parent="Widget.Material3.CardView.Outlined">
         <item name="cardBackgroundColor">@color/surface</item>
         <item name="strokeColor">@color/outline</item>

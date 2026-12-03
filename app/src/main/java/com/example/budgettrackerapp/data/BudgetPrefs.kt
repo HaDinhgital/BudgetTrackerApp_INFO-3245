@@ -28,6 +28,11 @@ class BudgetPrefs(context: Context) {
         prefs.edit().putLong(key(userId), Math.round(amount * 100)).apply()
     }
 
+    /** Forgets the user's budget (back to "not set"). Used by "Reset all data". */
+    fun clearMonthlyBudget(userId: String) {
+        prefs.edit().remove(key(userId)).apply()
+    }
+
     /**
      * A Flow that sends the current budget right away, then again every time it changes,
      * so the Home screen updates as soon as the budget is edited.

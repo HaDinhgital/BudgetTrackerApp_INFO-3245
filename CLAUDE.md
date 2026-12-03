@@ -147,3 +147,9 @@ a Log out button.
   note, Edit, Delete with confirmation). Edit reuses `AddTransactionSheet.newEdit(id)`
   (`AddTransactionViewModel.loadForEdit`, updates instead of inserting). Shared row binding is
   `TransactionRowVH.bind()`; entity -> display mapping is `TransactionEntity.toDisplay()`.
+- Phase 7: done. `SettingsFragment` + `SettingsViewModel`. Theme and currency are app-wide (not
+  per user) in `AppSettings` (SharedPreferences "app_settings") and applied at startup by
+  `BudgetApplication` (registered in the manifest). `formatMoney()` uses the chosen currency
+  (`setCurrency()` / `currencySymbol()` in Money.kt). "Reset all data" =
+  `BudgetRepository.resetAllData()` (current user's transactions, categories and budget, then the
+  default categories again). Team names in About are a placeholder string (`team_names`).

@@ -22,9 +22,6 @@
     <string name="no_budget_set">No monthly budget set yet</string>
     <string name="set_budget_hint">Set one in the Budgets tab</string>
 
-    <!-- Placeholder tabs -->
-    <string name="coming_soon">Coming soon</string>
-
     <!-- Add transaction sheet -->
     <string name="what_to_add">What do you want to add?</string>
     <string name="choose_expense">− Expense</string>
@@ -87,4 +84,26 @@
     <string name="edit_expense">Edit expense</string>
     <string name="edit_income">Edit income</string>
     <string name="changes_saved">Changes saved</string>
+
+    <!-- Settings screen -->
+    <string name="settings_subtitle">Make the app yours</string>
+    <string name="theme">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="currency">Currency</string>
+    <string name="currency_example">Example: %1$s</string>
+    <string name="data">Data</string>
+    <string name="reset_help">Delete all your transactions, category limits and your monthly budget. Theme and currency are kept.</string>
+    <string name="reset_all_data">Reset all data</string>
+    <string name="reset">Reset</string>
+    <string name="reset_title">Reset all data?</string>
+    <string name="reset_message">All transactions, category limits and your monthly budget will be deleted. This can’t be undone.</string>
+    <string name="data_reset">All data was reset</string>
+    <string name="about">About</string>
+    <string name="version_x">Version %1$s</string>
+    <string name="made_by">Made by</string>
+    <!-- TODO (team): replace with your real names -->
+    <string name="team_names">Team member 1 · Team member 2 · Team member 3</string>
+    <string name="course">INFO 3245 team project</string>
 </resources>

@@ -32,4 +32,8 @@ interface CategoryDao {
 
     @Update
     suspend fun update(category: Category)
+
+    /** Removes all of a user's categories (used by "Reset all data"). */
+    @Query("DELETE FROM categories WHERE userId = :userId")
+    suspend fun deleteAllForUser(userId: String)
 }

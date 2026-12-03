@@ -39,4 +39,8 @@ interface TransactionDao {
 
     @Delete
     suspend fun delete(transaction: TransactionEntity)
+
+    /** Removes all of a user's transactions (used by "Reset all data"). */
+    @Query("DELETE FROM transactions WHERE userId = :userId")
+    suspend fun deleteAllForUser(userId: String)
 }

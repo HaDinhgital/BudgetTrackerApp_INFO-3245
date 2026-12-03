@@ -1,6 +1,7 @@
 package com.example.budgettrackerapp.data
 
 import android.content.Context
+import androidx.room.withTransaction
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -71,4 +72,22 @@ class BudgetRepository(context: Context) {
     fun observeMonthlyBudget(): Flow<Double?> = budgetPrefs.observeMonthlyBudget(userId)
 
     fun setMonthlyBudget(amount: Double) = budgetPrefs.setMonthlyBudget(userId, amount)
+
+    // ---------- Reset ----------
+
+    /**
+     * Deletes ALL of the current user's data: transactions, categories and the monthly budget,
+     * then gives them the 5 default categories again (like a fresh install).
+     * withTransaction = all the database steps happen together, or none of them do.
+     * Other users' data and the app settings (theme, currency) are not touched.
+     */
+    suspend fun resetAllData() {
+        val uid = userId
+        db.withTransaction {
+            transactionDao.deleteAllForUser(uid)
+            categoryDao.deleteAllForUser(uid)
+            ensureDefaultCategories()
+        }
+        budgetPrefs.clearMonthlyBudget(uid)
+    }
 }

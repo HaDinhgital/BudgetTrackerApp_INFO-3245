@@ -37,9 +37,6 @@ class TransactionsFragment : Fragment() {
     // The category ids the chips were last built for, so we only rebuild when categories change.
     private var chipCategoryIds: List<Int>? = null
 
-    // True while we change chips from code, so the listeners don't treat it as a user tap.
-    private var updatingChips = false
-
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View = inflater.inflate(R.layout.fragment_transactions, container, false)
@@ -63,7 +60,7 @@ class TransactionsFragment : Fragment() {
 
         // Type chips: All / Expenses / Income
         view.findViewById<ChipGroup>(R.id.chip_type).setOnCheckedStateChangeListener { _, ids ->
-            if (updatingChips || ids.isEmpty()) return@setOnCheckedStateChangeListener
+            if (ids.isEmpty()) return@setOnCheckedStateChangeListener
             viewModel.setTypeFilter(
                 when (ids.first()) {
                     R.id.chip_type_expense -> TransactionType.EXPENSE
@@ -71,12 +68,6 @@ class TransactionsFragment : Fragment() {
                     else -> null
                 }
             )
-        }
-
-        // Category chips: "All categories" (tag = null) or one category (tag = its id)
-        categoryChips.setOnCheckedStateChangeListener { group, ids ->
-            if (updatingChips || ids.isEmpty()) return@setOnCheckedStateChangeListener
-            viewModel.setCategoryFilter(group.findViewById<Chip>(ids.first()).tag as Int?)
         }
 
         // Redraw whenever the data or the filters change.
@@ -111,9 +102,8 @@ class TransactionsFragment : Fragment() {
         }
     }
 
-    /** Builds the category filter chips (only when the categories change) and checks the selected one. */
-    private fun showCategoryChips(categories: List<Category>, selectedId: Int?) {
-        updatingChips = true
+    /** Builds the category filter chips (only when the categories change) and checks the chosen ones. */
+    private fun showCategoryChips(categories: List<Category>, selectedIds: Set<Int>) {
         val ids = categories.map { it.id }
         if (ids != chipCategoryIds) {
             categoryChips.removeAllViews()
@@ -121,19 +111,42 @@ class TransactionsFragment : Fragment() {
             categories.forEach { addCategoryChip("${it.emoji} ${it.name}", it.id) }
             chipCategoryIds = ids
         }
-        // Check the chip whose tag matches the selected category (null = "All categories").
-        for (i in 0 until categoryChips.childCount) {
-            val chip = categoryChips.getChildAt(i) as Chip
-            if (chip.tag == selectedId && !chip.isChecked) categoryChips.check(chip.id)
-        }
-        updatingChips = false
+        checkChips(selectedIds)
     }
 
+    /**
+     * Ticks the chips that match [selectedIds]. "All categories" (tag = null) is ticked only
+     * when no category is chosen.
+     */
+    private fun checkChips(selectedIds: Set<Int>) {
+        for (i in 0 until categoryChips.childCount) {
+            val chip = categoryChips.getChildAt(i) as Chip
+            val id = chip.tag as Int?
+            chip.isChecked = if (id == null) selectedIds.isEmpty() else id in selectedIds
+        }
+    }
+
+    /**
+     * Adds one filter chip. Several categories can be chosen at once:
+     *  - tapping a category adds it to (or removes it from) the chosen ones
+     *  - tapping "All categories" clears them all
+     */
     private fun addCategoryChip(text: String, categoryId: Int?) {
         val chip = layoutInflater.inflate(R.layout.item_category_chip, categoryChips, false) as Chip
         chip.id = View.generateViewId()
         chip.tag = categoryId
         chip.text = text
+        chip.setOnClickListener {
+            val current = viewModel.uiState.value?.categoryFilter ?: emptySet()
+            val newSelection = when {
+                categoryId == null -> emptySet()                 // "All categories"
+                categoryId in current -> current - categoryId    // untick
+                else -> current + categoryId                     // tick
+            }
+            viewModel.setCategoryFilter(newSelection)
+            // Fix the ticks right away (e.g. tapping "All categories" again must keep it ticked).
+            checkChips(newSelection)
+        }
         categoryChips.addView(chip)
     }
 

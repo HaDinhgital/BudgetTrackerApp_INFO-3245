@@ -88,7 +88,8 @@ limit for the current month only; hidden when no limits are set.
 ## Transactions screen
 Full list grouped by date, a month switcher at the top with that month's income and expense
 totals, filters by category and type (Expense/Income), and a search bar that searches names and
-notes. Tapping a transaction opens it to view the full note, edit, or delete it.
+notes. The category filter is multi-select (with type All or Expenses): tap several categories
+to see them together; "All categories" clears the selection. Tapping a transaction opens it to view the full note, edit, or delete it.
 
 ## Settings screen
 Theme (System/Light/Dark), currency, reset all data with a confirmation dialog, and an About
@@ -179,3 +180,6 @@ a Log out button.
   are view-only (no days left, summary line instead, recent list = that month's latest 5).
   Budgets also has "Reset all category limits" (`BudgetRepository.clearCategoryLimits(month)`,
   current month only).
+- Extra: Transactions category filter is multi-select. `TransactionsViewModel.categoryFilter` is a
+  `Set<Int>` (empty = all categories); chips are toggled in each chip's click listener and
+  re-ticked with `checkChips()`.

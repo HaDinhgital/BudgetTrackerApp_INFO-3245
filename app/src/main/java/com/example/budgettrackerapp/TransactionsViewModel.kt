@@ -25,7 +25,7 @@ data class TransactionsUiState(
     val monthIsEmpty: Boolean,           // no transactions at all this month
     val categories: List<Category>,      // for the category filter chips
     val typeFilter: String?,             // null = all, or TransactionType.EXPENSE / INCOME
-    val categoryFilter: Int?,            // null = all categories
+    val categoryFilter: Set<Int>,        // ids of the chosen categories; empty = all categories
 )
 
 /**
@@ -41,7 +41,7 @@ class TransactionsViewModel(private val app: Application) : AndroidViewModel(app
     private val monthStart = MutableStateFlow(DateUtils.monthRange().first)
     private val searchText = MutableStateFlow("")
     private val typeFilter = MutableStateFlow<String?>(null)
-    private val categoryFilter = MutableStateFlow<Int?>(null)
+    private val categoryFilter = MutableStateFlow<Set<Int>>(emptySet())  // empty = all
 
     // Whenever the month changes, switch to watching that month's transactions.
     private val monthTransactions = monthStart.flatMapLatest { start ->
@@ -50,7 +50,7 @@ class TransactionsViewModel(private val app: Application) : AndroidViewModel(app
     }
 
     // The three filters bundled together, so we can combine them with the data below.
-    private data class Filters(val text: String, val type: String?, val categoryId: Int?)
+    private data class Filters(val text: String, val type: String?, val categoryIds: Set<Int>)
     private val filters = combine(searchText, typeFilter, categoryFilter, ::Filters)
 
     val uiState: StateFlow<TransactionsUiState?> = combine(
@@ -64,7 +64,8 @@ class TransactionsViewModel(private val app: Application) : AndroidViewModel(app
         // Keep only the transactions that match the type, category and search text.
         val shown = transactions.filter { t ->
             (f.type == null || t.type == f.type) &&
-                (f.categoryId == null || t.categoryId == f.categoryId) &&
+                // No categories chosen = show all; otherwise the transaction's category must be one of them.
+                (f.categoryIds.isEmpty() || t.categoryId in f.categoryIds) &&
                 (query.isEmpty() ||
                     t.name.contains(query, ignoreCase = true) ||
                     t.note?.contains(query, ignoreCase = true) == true)
@@ -92,7 +93,7 @@ class TransactionsViewModel(private val app: Application) : AndroidViewModel(app
             monthIsEmpty = transactions.isEmpty(),
             categories = categories,
             typeFilter = f.type,
-            categoryFilter = f.categoryId,
+            categoryFilter = f.categoryIds,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -111,8 +112,9 @@ class TransactionsViewModel(private val app: Application) : AndroidViewModel(app
     /** null = all types. Picking Income clears the category filter (income has no category). */
     fun setTypeFilter(type: String?) {
         typeFilter.value = type
-        if (type == TransactionType.INCOME) categoryFilter.value = null
+        if (type == TransactionType.INCOME) categoryFilter.value = emptySet()
     }
 
-    fun setCategoryFilter(categoryId: Int?) { categoryFilter.value = categoryId }
+    /** Sets which categories to show. An empty set means "All categories". */
+    fun setCategoryFilter(categoryIds: Set<Int>) { categoryFilter.value = categoryIds }
 }

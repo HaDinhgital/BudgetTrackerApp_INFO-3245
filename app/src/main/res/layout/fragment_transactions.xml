@@ -166,9 +166,7 @@
             android:id="@+id/chip_filter_categories"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            app:selectionRequired="true"
-            app:singleLine="true"
-            app:singleSelection="true" />
+            app:singleLine="true" />
     </HorizontalScrollView>
 
     <!-- ===== The list, or a message when it's empty ===== -->

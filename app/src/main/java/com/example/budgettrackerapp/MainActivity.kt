@@ -1,5 +1,6 @@
 package com.example.budgettrackerapp
 
+import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import android.view.View
@@ -11,6 +12,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.example.budgettrackerapp.data.BudgetRepository
+import com.example.budgettrackerapp.data.UserSession
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
 import kotlinx.coroutines.launch
@@ -26,6 +28,14 @@ class MainActivity : AppCompatActivity() {
         // (Android 15+, like the Pixel 9, always does this).
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+
+        // Nobody logged in? Show the login screen instead, and close this one.
+        if (!UserSession.isLoggedIn) {
+            startActivity(Intent(this, LoginActivity::class.java))
+            finish()
+            return
+        }
+
         setContentView(R.layout.activity_main)
 
         // Push the screen content down below the status bar so it isn't hidden behind it.

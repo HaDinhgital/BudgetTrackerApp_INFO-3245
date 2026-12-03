@@ -1,5 +1,6 @@
 package com.example.budgettrackerapp
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -10,6 +11,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import com.example.budgettrackerapp.data.AppSettings
+import com.example.budgettrackerapp.data.UserSession
 import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
@@ -43,6 +45,10 @@ class SettingsFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+        // ----- Account -----
+        view.findViewById<TextView>(R.id.tv_account_email).text = UserSession.email
+        view.findViewById<View>(R.id.btn_log_out).setOnClickListener { confirmLogOut() }
 
         // ----- Theme -----
         val themeGroup = view.findViewById<MaterialButtonToggleGroup>(R.id.toggle_theme)
@@ -96,6 +102,22 @@ class SettingsFragment : Fragment() {
                 viewModel.resetAllData {
                     Toast.makeText(appContext, R.string.data_reset, Toast.LENGTH_SHORT).show()
                 }
+            }
+            .show()
+    }
+
+    /** Asks "Log out?", then logs out and shows the login screen. */
+    private fun confirmLogOut() {
+        openDialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.log_out_title)
+            .setMessage(R.string.log_out_message)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.log_out) { _, _ ->
+                UserSession.logOut()
+                // Open the login screen and clear the app's screens, so Back can't return here.
+                val intent = Intent(requireContext(), LoginActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                startActivity(intent)
             }
             .show()
     }

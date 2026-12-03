@@ -119,4 +119,21 @@
     <!-- TODO (team): replace with your real names -->
     <string name="team_names">Team member 1 · Team member 2 · Team member 3</string>
     <string name="course">INFO 3245 team project</string>
+    <string name="account">Account</string>
+    <string name="logged_in_as">Logged in as</string>
+    <string name="log_out">Log out</string>
+    <string name="log_out_title">Log out?</string>
+    <string name="log_out_message">Your data stays saved on this phone. Log in again with the same account to see it.</string>
+
+    <!-- Login screen -->
+    <string name="welcome_back">Welcome back</string>
+    <string name="login_subtitle">Log in to see your budget</string>
+    <string name="email">Email</string>
+    <string name="password">Password</string>
+    <string name="confirm_password">Confirm password</string>
+    <string name="forgot_password">Forgot password?</string>
+    <string name="log_in">Log in</string>
+    <string name="create_account">Create account</string>
+    <string name="no_account">New here? Create an account</string>
+    <string name="have_account">Already have an account? Log in</string>
 </resources>

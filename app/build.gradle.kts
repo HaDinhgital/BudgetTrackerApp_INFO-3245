@@ -2,6 +2,8 @@ plugins {
     alias(libs.plugins.android.application)
     // KSP generates the Room database code from our @Entity/@Dao classes
     alias(libs.plugins.ksp)
+    // Reads app/google-services.json so the app knows which Firebase project to use
+    alias(libs.plugins.google.services)
 }
 
 android {
@@ -48,6 +50,9 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
+    // Firebase Authentication (email + password login). The BoM picks matching Firebase versions.
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)

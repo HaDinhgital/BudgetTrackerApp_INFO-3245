@@ -1,4 +1,4 @@
-# Budget Tracker App — Project Plan
+# BudgetBud (Budget Tracker App) — Project Plan
 
 School team project. The team is new to Android development: keep code simple and add
 short comments explaining what each part does. Explain changes briefly after each step.

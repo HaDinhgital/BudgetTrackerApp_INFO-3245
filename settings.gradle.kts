@@ -24,6 +24,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "BudgetTrackerApp"
+rootProject.name = "BudgetBud"
 include(":app")
  

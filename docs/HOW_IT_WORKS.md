@@ -1,4 +1,4 @@
-# How the Budget Tracker App Works
+# How BudgetBud Works
 
 This document explains the app phase by phase, in plain language, for people who are new to
 Android development. It doesn't explain every line, only the parts that matter. A new section

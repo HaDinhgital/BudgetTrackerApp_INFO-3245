@@ -112,13 +112,13 @@
     <string name="reset">Reset</string>
     <string name="reset_title">Reset all data?</string>
     <string name="reset_message">All transactions, category limits and your monthly budget will be deleted. This can’t be undone.</string>
-    <string name="data_reset">All data was reset</string>
+    <string name="data_reset">All data was reset.</string>
     <string name="about">About</string>
     <string name="version_x">Version %1$s</string>
     <string name="made_by">Made by</string>
     <!-- TODO (team): replace with your real names -->
     <string name="team_names">Team member 1 · Felix Clarke · Team member 3</string>
-    <string name="course">INFO 3245 team project</string>
+    <string name="course">INFO 3245 Course Project</string>
     <string name="account">Account</string>
     <string name="logged_in_as">Logged in as</string>
     <string name="log_out">Log out</string>
@@ -133,7 +133,7 @@
     <string name="back_up">Back up</string>
     <string name="restore">Restore</string>
     <string name="backup_title">Back up to cloud?</string>
-    <string name="backup_message">This phone’s data for this account will replace your previous cloud backup.</string>
+    <string name="backup_message">This device’s data for this account will replace your previous cloud backup.</string>
     <string name="restore_title">Restore from cloud?</string>
     <string name="restore_message">All existing data on this device will be replaced by your cloud backup. Anything added since that backup will be lost.</string>
 

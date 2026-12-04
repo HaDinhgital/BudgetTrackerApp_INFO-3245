@@ -116,8 +116,7 @@
     <string name="about">About</string>
     <string name="version_x">Version %1$s</string>
     <string name="made_by">Made by</string>
-    <!-- TODO (team): replace with your real names -->
-    <string name="team_names">Team member 1 · Felix Clarke · Team member 3</string>
+    <string name="team_names">Ha Dinh · Felix Clarke · Brian Luu</string>
     <string name="course">INFO 3245 Course Project</string>
     <string name="account">Account</string>
     <string name="logged_in_as">Logged in as</string>

@@ -8,7 +8,7 @@
     <string name="add_transaction">Add transaction</string>
 
     <!-- Home screen -->
-    <string name="overview">Overview</string>
+    <string name="overview">Home</string>
     <string name="spent_this_month">Spent this month</string>
     <string name="income_label">↓ Income</string>
     <string name="expenses_label">↑ Expenses</string>

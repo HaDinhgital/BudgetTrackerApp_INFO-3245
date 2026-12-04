@@ -18,6 +18,11 @@ short comments explaining what each part does. Explain changes briefly after eac
 - Before writing code, read the existing files; reuse what matches, change what differs.
 - Build from the command line: set `JAVA_HOME` to Android Studio's JBR
   (`C:/Program Files/Android/Android Studio/jbr`) and run `./gradlew assembleDebug`.
+- After each phase, add a section to `docs/HOW_IT_WORKS.md` (commit it with the phase) that
+  explains in plain language, for someone new to Android development:
+  - what the phase added and which files changed;
+  - the important code, with short snippets and what each part does (not every line);
+  - how data flows from the screen to the ViewModel to the DAO to the database and back.
 
 ## Tools
 - Android Studio, Kotlin, XML layouts with Material 3 components (NOT Jetpack Compose)
@@ -37,7 +42,8 @@ values-night/colors.xml.
 
 ## Budget model
 - The user sets an overall monthly budget. This is required.
-- Category limits are optional. Default categories: Rent, Food, Transport, Fun, Other.
+- Category limits are optional. Categories are fixed: Rent, Food, Transport, Fun, Other. Users
+  can't add, rename or remove categories.
 - "Other" is a normal category with an optional limit. Nothing is automatically allocated to it.
   It cannot be deleted.
 - Category limits that are set cannot add up to more than the overall budget. Block it with a
@@ -93,8 +99,9 @@ to see them together; "All categories" clears the selection. Tapping a transacti
 
 ## Settings screen
 Theme (System/Light/Dark), currency, reset all data with a confirmation dialog, and an About
-section with the app version and team names. After login is added: show the logged-in email and
-a Log out button.
+section with the app version and team names. Logged-in users see their email and a Log out button. Guests see "Using as
+guest" and a "Sign in or create account" button instead, and the Cloud backup card shows
+"Sign in to back up your data" (no backup/restore buttons).
 
 ## Data (Room)
 - Category entity: id, userId (String), name, emoji, isOther (Boolean). No limit here.
@@ -105,8 +112,8 @@ a Log out button.
 - TransactionEntity (named this to avoid clashing with Room's @Transaction annotation): id,
   userId (String), name, amount, type ("EXPENSE" or "INCOME"), categoryId (nullable Int, null for
   income), date (Long timestamp), note (nullable String).
-- Until login is built, use the placeholder userId "local". All queries filter by the current
-  userId.
+- Guests (no account) use the userId "local"; their data stays only on the phone. Logged-in
+  users use their Firebase uid. All queries filter by the current userId.
 - Insert the 5 default categories for a user the first time that user opens the app.
 - When the app opens in a month with no MonthlyBudget row, copy the overall budget and category
   limits from the most recent earlier month that has one.
@@ -127,11 +134,19 @@ a Log out button.
    password. After login, use the Firebase uid as the userId for all Room data. Show the login
    screen when no user is logged in. Walk the team through connecting the Firebase project and
    adding google-services.json (they haven't done this before).
+   Guest mode:
+   - The login screen has a "Continue without an account" button. Guests use the userId
+     "local" and their data is stored only on the phone in Room.
+   - Remember the guest choice so the login screen isn't shown every time the app opens.
+   - In Settings, guests see "Using as guest" and a "Sign in or create account" button instead
+     of the email and Log out button. Cloud backup is hidden for guests or shows "Sign in to
+     back up your data".
+   - When a guest creates an account or logs in and "local" data exists, ask "Move your
+     existing data to your new account?". If yes, change userId from "local" to the Firebase
+     uid in every table in a single Room transaction.
 9. Stretch goal: "Back up to cloud" and "Restore from cloud" buttons in Settings that copy the
    current user's Room data to and from Firestore. Use Firestore security rules so each user can
    only read and write their own data.
-10. Stretch goal: let the user add, rename and remove categories (when a category is removed,
-    move its transactions to "Other").
 
 ## Progress
 - Phase 1: done (Home uses hardcoded `SampleData` in Models.kt; pie chart via MPAndroidChart
@@ -189,7 +204,8 @@ a Log out button.
   Log in / Create account modes, Forgot password) + `LoginViewModel` (Firebase callbacks ->
   `LoginUiState`, friendly error messages). Settings has an Account card (email + Log out with
   confirmation; clears the task and opens LoginActivity). `app/google-services.json` is committed
-  (Firebase project `budgettracker-1a36e`, Email/Password provider enabled). Data created under "local" before login is not migrated.
+  (Firebase project `budgettracker-1a36e`, Email/Password provider enabled). Guest mode (see
+  Phase 8 above) is NOT built yet: it is the next piece of work.
 - Phase 9: code done (needs Firestore created + rules published in the console). `CloudBackup`
   (data/) stores ONE document `backups/{uid}` with lists `categories`, `transactions`,
   `monthlyBudgets`, `categoryBudgets` (+ `backedUpAt` millis); maps are built by hand (no
@@ -199,3 +215,5 @@ a Log out button.
   `kotlinx-coroutines-play-services` provides `.await()`. Settings has a Cloud backup card
   (confirm dialogs, buttons disabled + progress bar via `SettingsViewModel.cloudBusy`, result as
   a Toast). Security rules are in `firestore.rules` at the project root (owner-only access).
+- Docs: `docs/HOW_IT_WORKS.md` explains Phases 1-9 (and the extras) for new Android developers.
+  Add a section after every phase.

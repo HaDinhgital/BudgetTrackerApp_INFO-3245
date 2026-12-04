@@ -130,6 +130,58 @@ class BudgetRepository(context: Context) {
         }
     }
 
+    // ---------- Guest data ----------
+
+    /** True if the guest ("local") has added transactions or set a budget on this phone. */
+    suspend fun hasGuestData(): Boolean {
+        val guest = UserSession.LOCAL_USER_ID
+        return transactionDao.countForUser(guest) > 0 || budgetDao.countMonthlyBudgets(guest) > 0
+    }
+
+    /**
+     * Moves everything the guest saved to the account [accountId]: changes userId from "local"
+     * to the account's uid in every table. withTransaction = all of it happens, or none of it.
+     *
+     * Usually the account has no data on this phone yet, so the rows are simply relabelled.
+     * If it already has some (e.g. it was used on this phone before), we merge:
+     *  - categories with the same name are joined (the guest's transactions and limits point
+     *    to the account's category, then the guest's copy is deleted);
+     *  - for a month that both have a budget, the account keeps its own budget and limits.
+     */
+    suspend fun moveGuestData(accountId: String) {
+        val guest = UserSession.LOCAL_USER_ID
+        db.withTransaction {
+            // 1. Categories
+            val accountCategories = categoryDao.getCategories(accountId)
+            if (accountCategories.isEmpty()) {
+                categoryDao.moveToUser(guest, accountId)
+            } else {
+                for (guestCategory in categoryDao.getCategories(guest)) {
+                    val match = accountCategories.firstOrNull { it.name == guestCategory.name }
+                    if (match == null) {
+                        categoryDao.update(guestCategory.copy(userId = accountId))
+                    } else {
+                        transactionDao.changeCategory(guestCategory.id, match.id)
+                        budgetDao.changeCategory(guestCategory.id, match.id)
+                        categoryDao.deleteById(guestCategory.id)
+                    }
+                }
+            }
+
+            // 2. Budgets: drop the guest's months the account already has, then move the rest.
+            budgetDao.deleteCategoryBudgetsInOverlappingMonths(guest, accountId)
+            budgetDao.deleteMonthlyBudgetsInOverlappingMonths(guest, accountId)
+            budgetDao.moveMonthlyBudgetsToUser(guest, accountId)
+            budgetDao.moveCategoryBudgetsToUser(guest, accountId)
+            // Anything that couldn't move (clashed) is removed, so no guest rows are left behind.
+            budgetDao.deleteCategoryBudgetsForUser(guest)
+            budgetDao.deleteMonthlyBudgetsForUser(guest)
+
+            // 3. Transactions
+            transactionDao.moveToUser(guest, accountId)
+        }
+    }
+
     // ---------- Reset ----------
 
     /**

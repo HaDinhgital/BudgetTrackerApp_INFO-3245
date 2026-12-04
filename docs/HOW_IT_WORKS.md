@@ -654,7 +654,7 @@ Log in button → `LoginViewModel.logIn()` → Firebase Authentication (internet
 `uiState` (`loggedIn = true`) → `LoginActivity` opens `MainActivity` → from now on every
 repository call uses the new uid, so the user sees only their own rows in Room.
 
-*(Guest mode, "Continue without an account", is planned as the next addition to this phase.)*
+*(Guest mode, "Continue without an account", was added later: see "Phase 8 (addition): Guest mode" at the end.)*
 
 ---
 
@@ -734,3 +734,90 @@ buttons and shows a progress bar while it runs.
 - **Restore:** button → `SettingsViewModel.restore()` → Firestore `get()` → Room transaction
   (delete + insert) → every screen's Flow re-runs, so Home, Budgets and Transactions show the
   restored data immediately.
+
+---
+
+## Phase 8 (addition): Guest mode
+
+### What it added
+- The login screen has a **Continue without an account** button. Guests use the userId
+  `"local"`, so their data is stored only on this phone, in Room.
+- The guest choice is remembered: the app opens straight to Home next time.
+- In Settings, guests see **Using as guest** and a **Sign in or create account** button instead
+  of the email and Log out. The Cloud backup card says **Sign in to back up your data** (no
+  buttons), because the backup is saved under an account.
+- When a guest logs in or creates an account and has guest data (transactions or a budget), the
+  app asks **"Move your existing data to your new account?"**. *Move data* changes the userId
+  from `"local"` to the account's uid in every table, in one Room transaction. *Not now* leaves
+  the guest data where it is.
+
+**Files:** `data/UserSession.kt`, `BudgetApplication.kt`, `MainActivity.kt`,
+`LoginActivity.kt`, `LoginViewModel.kt`, `SettingsFragment.kt`, `SettingsViewModel.kt`,
+`data/BudgetRepository.kt` (`hasGuestData`, `moveGuestData`), `CategoryDao.kt`,
+`TransactionDao.kt`, `BudgetDao.kt` (new UPDATE queries), `activity_login.xml`,
+`fragment_settings.xml`, `strings.xml`.
+
+### Important code
+
+**Remembering the guest choice** (`UserSession`). A small SharedPreferences file named
+`"session"` stores one true/false value. `init()` is called once in `BudgetApplication`.
+
+```kotlin
+var isGuest: Boolean
+    get() = !isLoggedIn && prefs.getBoolean(KEY_GUEST, false)
+    set(value) = prefs.edit().putBoolean(KEY_GUEST, value).apply()
+
+val canUseApp: Boolean get() = isLoggedIn || isGuest     // MainActivity checks this
+
+fun logOut() {
+    FirebaseAuth.getInstance().signOut()
+    isGuest = false                                      // next launch shows the login screen
+}
+```
+
+`userId` didn't change: it is the Firebase uid, or `"local"` when nobody is logged in. That is
+exactly what a guest is, so every screen already works for guests.
+
+**After a successful login** (`LoginViewModel.afterLogin`): check for guest data first.
+
+```kotlin
+private fun afterLogin() {
+    UserSession.isGuest = false
+    viewModelScope.launch {
+        val ask = repository.hasGuestData()      // any "local" transactions or budgets?
+        _uiState.update { it.copy(isLoading = false, askMoveData = ask, loggedIn = !ask) }
+    }
+}
+```
+
+`LoginActivity.render()` sees `askMoveData = true` and shows the question. The answer goes to
+`answerMoveData(move)`, which moves the data (or not) and then sets `loggedIn = true`. Because
+the question lives in the state, it comes back after a screen rotation.
+
+**Moving the data** (`BudgetRepository.moveGuestData`). The simple case is just SQL `UPDATE`
+statements that re-label rows:
+
+```kotlin
+@Query("UPDATE transactions SET userId = :toUserId WHERE userId = :fromUserId")
+suspend fun moveToUser(fromUserId: String, toUserId: String)
+```
+
+It is a bit more careful because the account might already have data on this phone (for
+example, it was used here before). Two accounts can't both own a category called "Food", so
+it **merges**:
+1. **Categories:** if the account already has "Food", the guest's Food transactions and limits
+   are pointed at the account's Food (`changeCategory`), then the guest's copy is deleted.
+2. **Budgets:** for a month where both have a budget, the account keeps its own; the guest's
+   other months are moved.
+3. **Transactions:** all moved to the account.
+
+All of it runs inside `db.withTransaction { ... }`. If any step fails, nothing changes, and
+the user can try again.
+
+### Data flow
+- **Guest:** *Continue without an account* → `LoginViewModel.continueAsGuest()` saves
+  `isGuest = true` → `MainActivity` opens → every repository call uses `"local"`.
+- **Guest signs in:** Settings → *Sign in or create account* → `LoginActivity` → Firebase login
+  → `hasGuestData()` (DAO `COUNT(*)` queries) → question → `moveGuestData(uid)` (DAO `UPDATE`
+  queries in one transaction) → `MainActivity` opens fresh. Home's Flows now query the uid and
+  show the moved data.

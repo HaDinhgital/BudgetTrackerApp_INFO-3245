@@ -44,6 +44,18 @@ interface TransactionDao {
     @Delete
     suspend fun delete(transaction: TransactionEntity)
 
+    @Query("SELECT COUNT(*) FROM transactions WHERE userId = :userId")
+    suspend fun countForUser(userId: String): Int
+
+    // ----- Moving guest data to an account -----
+
+    /** Points every transaction of category [fromCategoryId] to [toCategoryId] instead. */
+    @Query("UPDATE transactions SET categoryId = :toCategoryId WHERE categoryId = :fromCategoryId")
+    suspend fun changeCategory(fromCategoryId: Int, toCategoryId: Int)
+
+    @Query("UPDATE transactions SET userId = :toUserId WHERE userId = :fromUserId")
+    suspend fun moveToUser(fromUserId: String, toUserId: String)
+
     /** Removes all of a user's transactions (used by "Reset all data"). */
     @Query("DELETE FROM transactions WHERE userId = :userId")
     suspend fun deleteAllForUser(userId: String)

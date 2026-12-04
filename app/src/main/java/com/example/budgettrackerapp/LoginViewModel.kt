@@ -1,7 +1,11 @@
 package com.example.budgettrackerapp
 
+import android.app.Application
 import android.util.Patterns
-import androidx.lifecycle.ViewModel
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.budgettrackerapp.data.BudgetRepository
+import com.example.budgettrackerapp.data.UserSession
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.FirebaseTooManyRequestsException
 import com.google.firebase.auth.FirebaseAuth
@@ -12,6 +16,7 @@ import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /** Everything the login screen shows. */
 data class LoginUiState(
@@ -19,6 +24,7 @@ data class LoginUiState(
     val isLoading: Boolean = false,  // true while waiting for Firebase (buttons disabled)
     val error: String? = null,       // red message, e.g. "Wrong email or password"
     val info: String? = null,        // neutral message, e.g. "Reset link sent"
+    val askMoveData: Boolean = false,// true = ask "Move your existing data to your new account?"
     val loggedIn: Boolean = false,   // true = go to the main app
 )
 
@@ -27,9 +33,10 @@ data class LoginUiState(
  * Firebase works over the internet, so each call finishes later: we pass it a "listener"
  * (addOnCompleteListener) that runs when the answer comes back, and then update the state.
  */
-class LoginViewModel : ViewModel() {
+class LoginViewModel(app: Application) : AndroidViewModel(app) {
 
     private val auth = FirebaseAuth.getInstance()
+    private val repository = BudgetRepository(app)
 
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState
@@ -44,7 +51,7 @@ class LoginViewModel : ViewModel() {
 
         startLoading()
         auth.signInWithEmailAndPassword(cleanEmail, password).addOnCompleteListener { task ->
-            if (task.isSuccessful) _uiState.update { it.copy(isLoading = false, loggedIn = true) }
+            if (task.isSuccessful) afterLogin()
             else showError(friendlyError(task.exception))
         }
     }
@@ -61,7 +68,7 @@ class LoginViewModel : ViewModel() {
         startLoading()
         // Creating an account also logs the new user in.
         auth.createUserWithEmailAndPassword(cleanEmail, password).addOnCompleteListener { task ->
-            if (task.isSuccessful) _uiState.update { it.copy(isLoading = false, loggedIn = true) }
+            if (task.isSuccessful) afterLogin()
             else showError(friendlyError(task.exception))
         }
     }
@@ -81,6 +88,42 @@ class LoginViewModel : ViewModel() {
                 }
             } else {
                 showError(friendlyError(task.exception))
+            }
+        }
+    }
+
+    /** "Continue without an account": remember the choice and open the app as a guest. */
+    fun continueAsGuest() {
+        UserSession.isGuest = true
+        _uiState.update { it.copy(loggedIn = true) }
+    }
+
+    /**
+     * Runs after a successful log in / sign up. If guest data exists on this phone, ask whether
+     * to move it to the account; otherwise go straight to the app.
+     */
+    private fun afterLogin() {
+        UserSession.isGuest = false
+        viewModelScope.launch {
+            val ask = repository.hasGuestData()
+            _uiState.update { it.copy(isLoading = false, askMoveData = ask, loggedIn = !ask) }
+        }
+    }
+
+    /** The answer to "Move your existing data?". Yes = move it in one database transaction. */
+    fun answerMoveData(move: Boolean) {
+        if (!move) return _uiState.update { it.copy(askMoveData = false, loggedIn = true) }
+
+        _uiState.update { it.copy(askMoveData = false, isLoading = true, error = null) }
+        viewModelScope.launch {
+            try {
+                repository.moveGuestData(UserSession.userId)  // the account's uid
+                _uiState.update { it.copy(isLoading = false, loggedIn = true) }
+            } catch (e: Exception) {
+                // Nothing was changed (it's one transaction), so the user can simply try again.
+                _uiState.update {
+                    it.copy(isLoading = false, askMoveData = true, error = "Couldn't move your data: ${e.message}")
+                }
             }
         }
     }

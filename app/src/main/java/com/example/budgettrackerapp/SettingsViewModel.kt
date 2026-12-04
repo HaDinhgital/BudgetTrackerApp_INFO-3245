@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.budgettrackerapp.data.AppSettings
 import com.example.budgettrackerapp.data.BudgetRepository
 import com.example.budgettrackerapp.data.CloudBackup
+import com.example.budgettrackerapp.data.UserSession
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
@@ -62,6 +63,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     /** Runs [task] (unless one is already running) and turns any error into a friendly message. */
     private fun runCloudTask(onDone: (String) -> Unit, task: suspend () -> String) {
         if (_cloudBusy.value) return
+        if (UserSession.isGuest) return onDone("Sign in to back up your data")  // (buttons are hidden for guests)
         _cloudBusy.value = true
         viewModelScope.launch {
             val message = try {

@@ -148,4 +148,16 @@
     <string name="create_account">Create account</string>
     <string name="no_account">New here? Create an account</string>
     <string name="have_account">Already have an account? Log in</string>
+
+    <!-- Guest mode -->
+    <string name="continue_as_guest">Continue without an account</string>
+    <string name="guest_note">Your data is saved only on this phone.</string>
+    <string name="move_data_title">Move your existing data to your new account?</string>
+    <string name="move_data_message">You used the app as a guest on this phone. Move those transactions and budgets to this account? If you choose Not now, they stay in guest mode on this phone.</string>
+    <string name="move_data_yes">Move data</string>
+    <string name="move_data_no">Not now</string>
+    <string name="using_as_guest">Using as guest</string>
+    <string name="guest_account_help">Your data is saved only on this phone. Sign in to keep it in an account and back it up.</string>
+    <string name="sign_in_or_create">Sign in or create account</string>
+    <string name="cloud_sign_in">Sign in to back up your data.</string>
 </resources>

@@ -31,7 +31,7 @@
             android:textSize="28sp"
             android:textStyle="bold" />
 
-        <!-- ===== Account: who is logged in, and Log out ===== -->
+        <!-- ===== Account: who is logged in + Log out (guests: "Sign in or create account") ===== -->
         <com.google.android.material.card.MaterialCardView
             style="@style/CardStyle"
             android:layout_width="match_parent"
@@ -50,7 +50,9 @@
                     android:layout_height="wrap_content"
                     android:text="@string/account" />
 
+                <!-- "Logged in as" + email, or for guests "Using as guest" + a short explanation -->
                 <TextView
+                    android:id="@+id/tv_account_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
@@ -214,8 +216,20 @@
                     android:textColor="@color/text_secondary"
                     android:textSize="13sp" />
 
-                <!-- The two buttons side by side, equal width -->
+                <!-- Guests only: shown instead of the buttons -->
+                <TextView
+                    android:id="@+id/tv_cloud_guest"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="@string/cloud_sign_in"
+                    android:textColor="@color/text_primary"
+                    android:textSize="15sp"
+                    android:visibility="gone" />
+
+                <!-- The two buttons side by side, equal width (hidden for guests) -->
                 <LinearLayout
+                    android:id="@+id/row_cloud_buttons"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"

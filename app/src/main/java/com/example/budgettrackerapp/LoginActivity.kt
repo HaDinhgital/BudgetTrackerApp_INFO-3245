@@ -7,12 +7,14 @@ import android.widget.Button
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.launch
@@ -20,11 +22,16 @@ import kotlinx.coroutines.launch
 /**
  * The login screen, shown when nobody is logged in. One screen with two modes:
  * "Log in" and "Create account" (which adds a "Confirm password" box).
- * "Forgot password?" emails a reset link. The work is done in [LoginViewModel].
+ * "Forgot password?" emails a reset link. "Continue without an account" opens the app as a guest.
+ * Guests can also open this screen later from Settings to sign in.
+ * The work is done in [LoginViewModel].
  */
 class LoginActivity : AppCompatActivity() {
 
     private val viewModel: LoginViewModel by viewModels()
+
+    // The "Move your existing data?" popup while it's open (so it isn't shown twice).
+    private var moveDataDialog: AlertDialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -54,6 +61,7 @@ class LoginActivity : AppCompatActivity() {
         findViewById<View>(R.id.btn_forgot).setOnClickListener {
             viewModel.resetPassword(email.text.toString())
         }
+        findViewById<View>(R.id.btn_guest).setOnClickListener { viewModel.continueAsGuest() }
 
         // Redraw whenever the state changes.
         lifecycleScope.launch {
@@ -63,12 +71,33 @@ class LoginActivity : AppCompatActivity() {
         }
     }
 
+    override fun onDestroy() {
+        moveDataDialog?.dismiss()  // avoid a leaked window on rotation (it's shown again from the state)
+        super.onDestroy()
+    }
+
     private fun render(state: LoginUiState) {
-        // Logged in: open the main app and close this screen (so Back doesn't return here).
+        // Logged in (or guest): open the main app. CLEAR_TASK also closes any old main screen
+        // (e.g. a guest who came here from Settings), so Back doesn't return to it.
         if (state.loggedIn) {
-            startActivity(Intent(this, MainActivity::class.java))
+            startActivity(
+                Intent(this, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            )
             finish()
             return
+        }
+
+        // Guest data found after logging in: ask whether to move it to this account.
+        if (state.askMoveData && moveDataDialog == null) {
+            moveDataDialog = MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.move_data_title)
+                .setMessage(R.string.move_data_message)
+                .setCancelable(false)  // the user must choose one of the two buttons
+                .setPositiveButton(R.string.move_data_yes) { _, _ -> viewModel.answerMoveData(true) }
+                .setNegativeButton(R.string.move_data_no) { _, _ -> viewModel.answerMoveData(false) }
+                .setOnDismissListener { moveDataDialog = null }
+                .show()
         }
 
         findViewById<TextView>(R.id.tv_login_title).setText(
@@ -89,6 +118,7 @@ class LoginActivity : AppCompatActivity() {
             visibility = if (state.isSignUp) View.GONE else View.VISIBLE
             isEnabled = !state.isLoading
         }
+        findViewById<View>(R.id.btn_guest).isEnabled = !state.isLoading
         findViewById<LinearProgressIndicator>(R.id.progress_login).visibility =
             if (state.isLoading) View.VISIBLE else View.INVISIBLE
 

@@ -29,8 +29,8 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
-        // Nobody logged in? Show the login screen instead, and close this one.
-        if (!UserSession.isLoggedIn) {
+        // Not logged in and didn't choose guest mode? Show the login screen instead, and close this one.
+        if (!UserSession.canUseApp) {
             startActivity(Intent(this, LoginActivity::class.java))
             finish()
             return

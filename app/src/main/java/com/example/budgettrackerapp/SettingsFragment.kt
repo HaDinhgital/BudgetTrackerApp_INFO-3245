@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -20,7 +21,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 
 /**
- * The Settings tab: theme (System/Light/Dark), currency, "Reset all data", and About.
+ * The Settings tab: account (or guest), theme, currency, cloud backup, "Reset all data", and About.
  * The work is done by [SettingsViewModel]; this class only connects the buttons to it.
  */
 class SettingsFragment : Fragment() {
@@ -51,8 +52,20 @@ class SettingsFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         // ----- Account -----
-        view.findViewById<TextView>(R.id.tv_account_email).text = UserSession.email
-        view.findViewById<View>(R.id.btn_log_out).setOnClickListener { confirmLogOut() }
+        val isGuest = UserSession.isGuest
+        val accountButton = view.findViewById<Button>(R.id.btn_log_out)
+        if (isGuest) {
+            // Guest: "Using as guest" and a button to open the login screen.
+            view.findViewById<TextView>(R.id.tv_account_label).setText(R.string.using_as_guest)
+            view.findViewById<TextView>(R.id.tv_account_email).setText(R.string.guest_account_help)
+            accountButton.setText(R.string.sign_in_or_create)
+            accountButton.setOnClickListener {
+                startActivity(Intent(requireContext(), LoginActivity::class.java))
+            }
+        } else {
+            view.findViewById<TextView>(R.id.tv_account_email).text = UserSession.email
+            accountButton.setOnClickListener { confirmLogOut() }
+        }
 
         // ----- Theme -----
         val themeGroup = view.findViewById<MaterialButtonToggleGroup>(R.id.toggle_theme)
@@ -74,7 +87,9 @@ class SettingsFragment : Fragment() {
         }
         showCurrencyExample(view)
 
-        // ----- Cloud backup -----
+        // ----- Cloud backup (needs an account: guests see "Sign in to back up your data") -----
+        view.findViewById<View>(R.id.row_cloud_buttons).visibility = if (isGuest) View.GONE else View.VISIBLE
+        view.findViewById<View>(R.id.tv_cloud_guest).visibility = if (isGuest) View.VISIBLE else View.GONE
         view.findViewById<View>(R.id.btn_backup).setOnClickListener { confirmCloud(isBackup = true) }
         view.findViewById<View>(R.id.btn_restore).setOnClickListener { confirmCloud(isBackup = false) }
         // While a backup/restore runs: disable both buttons and show the moving bar.

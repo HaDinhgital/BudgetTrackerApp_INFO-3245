@@ -204,8 +204,13 @@ guest" and a "Sign in or create account" button instead, and the Cloud backup ca
   Log in / Create account modes, Forgot password) + `LoginViewModel` (Firebase callbacks ->
   `LoginUiState`, friendly error messages). Settings has an Account card (email + Log out with
   confirmation; clears the task and opens LoginActivity). `app/google-services.json` is committed
-  (Firebase project `budgettracker-1a36e`, Email/Password provider enabled). Guest mode (see
-  Phase 8 above) is NOT built yet: it is the next piece of work.
+  (Firebase project `budgettracker-1a36e`, Email/Password provider enabled). Guest mode: done (code).
+  `UserSession.isGuest` (SharedPreferences "session", `UserSession.init()` in BudgetApplication);
+  `canUseApp` gates MainActivity; guests use userId "local". `LoginViewModel` is an
+  AndroidViewModel: after login `afterLogin()` checks `BudgetRepository.hasGuestData()` and sets
+  `askMoveData`; `answerMoveData()` runs `moveGuestData(uid)` (one withTransaction; merges
+  same-name categories, account keeps its own months' budgets). Settings shows the guest
+  variants of the Account and Cloud backup cards.
 - Phase 9: code done (needs Firestore created + rules published in the console). `CloudBackup`
   (data/) stores ONE document `backups/{uid}` with lists `categories`, `transactions`,
   `monthlyBudgets`, `categoryBudgets` (+ `backedUpAt` millis); maps are built by hand (no

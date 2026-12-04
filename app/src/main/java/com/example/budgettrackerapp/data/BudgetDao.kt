@@ -60,6 +60,14 @@ interface BudgetDao {
     @Query("DELETE FROM category_budgets WHERE userId = :userId AND month = :month")
     suspend fun deleteCategoryBudgetsForMonth(userId: String, month: String)
 
+    // ---------- Cloud backup (all months at once) ----------
+
+    @Query("SELECT * FROM monthly_budgets WHERE userId = :userId ORDER BY month")
+    suspend fun getAllMonthlyBudgets(userId: String): List<MonthlyBudget>
+
+    @Query("SELECT * FROM category_budgets WHERE userId = :userId ORDER BY month")
+    suspend fun getAllCategoryBudgets(userId: String): List<CategoryBudget>
+
     // ---------- Reset all data ----------
 
     @Query("DELETE FROM monthly_budgets WHERE userId = :userId")

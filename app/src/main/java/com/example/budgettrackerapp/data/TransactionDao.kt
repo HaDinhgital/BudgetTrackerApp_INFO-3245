@@ -30,6 +30,10 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE userId = :userId AND id = :id")
     fun observeById(userId: String, id: Int): Flow<TransactionEntity?>
 
+    /** Every transaction a user has, oldest first (used by "Back up to cloud"). */
+    @Query("SELECT * FROM transactions WHERE userId = :userId ORDER BY date, id")
+    suspend fun getAllForUser(userId: String): List<TransactionEntity>
+
     /** Returns the new row's id. */
     @Insert
     suspend fun insert(transaction: TransactionEntity): Long

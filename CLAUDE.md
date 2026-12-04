@@ -190,3 +190,12 @@ a Log out button.
   `LoginUiState`, friendly error messages). Settings has an Account card (email + Log out with
   confirmation; clears the task and opens LoginActivity). `app/google-services.json` is committed
   (Firebase project `budgettracker-1a36e`, Email/Password provider enabled). Data created under "local" before login is not migrated.
+- Phase 9: code done (needs Firestore created + rules published in the console). `CloudBackup`
+  (data/) stores ONE document `backups/{uid}` with lists `categories`, `transactions`,
+  `monthlyBudgets`, `categoryBudgets` (+ `backedUpAt` millis); maps are built by hand (no
+  reflection). Backup = `set()` (replaces the doc). Restore = `get(Source.SERVER)`, then in one
+  Room transaction deletes the user's local data and re-inserts it with NEW category ids (old ->
+  new id map), then `ensureDefaultCategories()` + `ensureMonthBudget()`. 20 s timeout on both.
+  `kotlinx-coroutines-play-services` provides `.await()`. Settings has a Cloud backup card
+  (confirm dialogs, buttons disabled + progress bar via `SettingsViewModel.cloudBusy`, result as
+  a Toast). Security rules are in `firestore.rules` at the project root (owner-only access).

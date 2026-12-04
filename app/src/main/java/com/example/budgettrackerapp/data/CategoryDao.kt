@@ -30,6 +30,10 @@ interface CategoryDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(categories: List<Category>)
 
+    /** Adds one category and returns its new id (used by "Restore from cloud"). */
+    @Insert
+    suspend fun insert(category: Category): Long
+
     @Update
     suspend fun update(category: Category)
 

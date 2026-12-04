@@ -53,6 +53,10 @@ dependencies {
     // Firebase Authentication (email + password login). The BoM picks matching Firebase versions.
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
+    // Firestore: cloud database for "Back up to cloud" / "Restore from cloud"
+    implementation(libs.firebase.firestore)
+    // Adds .await() so coroutines can wait for Firebase tasks
+    implementation(libs.kotlinx.coroutines.play.services)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)

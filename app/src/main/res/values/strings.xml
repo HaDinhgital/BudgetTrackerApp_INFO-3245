@@ -125,6 +125,18 @@
     <string name="log_out_title">Log out?</string>
     <string name="log_out_message">Your data stays saved on this phone. Log in again with the same account to see it.</string>
 
+    <!-- Cloud backup (Settings) -->
+    <string name="cloud_backup">Cloud backup</string>
+    <string name="cloud_help">Save a copy of your data to your account online, or bring it back, e.g. on a new phone or after a reset.</string>
+    <string name="back_up_to_cloud">Back up to cloud</string>
+    <string name="restore_from_cloud">Restore from cloud</string>
+    <string name="back_up">Back up</string>
+    <string name="restore">Restore</string>
+    <string name="backup_title">Back up to cloud?</string>
+    <string name="backup_message">This phone’s data for this account will replace your previous cloud backup.</string>
+    <string name="restore_title">Restore from cloud?</string>
+    <string name="restore_message">All of this account’s data on this phone will be replaced by your cloud backup. Anything added since that backup will be lost.</string>
+
     <!-- Login screen -->
     <string name="welcome_back">Welcome back</string>
     <string name="login_subtitle">Log in to see your budget</string>

@@ -10,10 +10,14 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.budgettrackerapp.data.AppSettings
 import com.example.budgettrackerapp.data.UserSession
 import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.launch
 
 /**
  * The Settings tab: theme (System/Light/Dark), currency, "Reset all data", and About.
@@ -70,6 +74,21 @@ class SettingsFragment : Fragment() {
         }
         showCurrencyExample(view)
 
+        // ----- Cloud backup -----
+        view.findViewById<View>(R.id.btn_backup).setOnClickListener { confirmCloud(isBackup = true) }
+        view.findViewById<View>(R.id.btn_restore).setOnClickListener { confirmCloud(isBackup = false) }
+        // While a backup/restore runs: disable both buttons and show the moving bar.
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.cloudBusy.collect { busy ->
+                    view.findViewById<View>(R.id.btn_backup).isEnabled = !busy
+                    view.findViewById<View>(R.id.btn_restore).isEnabled = !busy
+                    view.findViewById<View>(R.id.progress_cloud).visibility =
+                        if (busy) View.VISIBLE else View.GONE
+                }
+            }
+        }
+
         // ----- Reset all data -----
         view.findViewById<View>(R.id.btn_reset).setOnClickListener { confirmReset() }
 
@@ -102,6 +121,23 @@ class SettingsFragment : Fragment() {
                 viewModel.resetAllData {
                     Toast.makeText(appContext, R.string.data_reset, Toast.LENGTH_SHORT).show()
                 }
+            }
+            .show()
+    }
+
+    /** Asks "are you sure?" before a backup (replaces the cloud copy) or a restore (replaces this phone's data). */
+    private fun confirmCloud(isBackup: Boolean) {
+        // Application context: the message still shows if the user leaves this tab meanwhile.
+        val appContext = requireContext().applicationContext
+        val showResult: (String) -> Unit = { message ->
+            Toast.makeText(appContext, message, Toast.LENGTH_LONG).show()
+        }
+        openDialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(if (isBackup) R.string.backup_title else R.string.restore_title)
+            .setMessage(if (isBackup) R.string.backup_message else R.string.restore_message)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(if (isBackup) R.string.back_up else R.string.restore) { _, _ ->
+                if (isBackup) viewModel.backUp(showResult) else viewModel.restore(showResult)
             }
             .show()
     }

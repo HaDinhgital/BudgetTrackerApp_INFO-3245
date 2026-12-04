@@ -183,11 +183,10 @@ a Log out button.
 - Extra: Transactions category filter is multi-select. `TransactionsViewModel.categoryFilter` is a
   `Set<Int>` (empty = all categories); chips are toggled in each chip's click listener and
   re-ticked with `checkChips()`.
-- Phase 8: code done. Firebase Auth via BoM 34.0.0 + google-services plugin 4.4.3 (versions in
+- Phase 8: done (tested: account creation works). Firebase Auth via BoM 34.0.0 + google-services plugin 4.4.3 (versions in
   libs.versions.toml). `UserSession.userId` = Firebase uid (falls back to "local" only when
   logged out). `MainActivity.onCreate` sends logged-out users to `LoginActivity` (one screen,
   Log in / Create account modes, Forgot password) + `LoginViewModel` (Firebase callbacks ->
   `LoginUiState`, friendly error messages). Settings has an Account card (email + Log out with
-  confirmation; clears the task and opens LoginActivity). The build needs the real
-  `app/google-services.json` (package `com.example.budgettrackerapp`, Email/Password provider
-  enabled in the Firebase console). Data created under "local" before login is not migrated.
+  confirmation; clears the task and opens LoginActivity). `app/google-services.json` is committed
+  (Firebase project `budgettracker-1a36e`, Email/Password provider enabled). Data created under "local" before login is not migrated.
